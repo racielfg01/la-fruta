@@ -42,6 +42,10 @@ describe("ventana para valorar la entrega", () => {
     expect(canRateDelivery(delivered({ deliveryRating: 4 }), NOW)).toBe(false);
   });
 
+  it("trata el cero por defecto de PocketBase como una orden sin valorar", () => {
+    expect(canRateDelivery(delivered({ deliveryRating: 0 }), NOW)).toBe(true);
+  });
+
   it("informa de las horas restantes redondeadas hacia abajo", () => {
     expect(deliveryRatingHoursLeft(delivered({ deliveredAt: hoursAgo(2.5) }), NOW)).toBe(69);
     expect(deliveryRatingHoursLeft(delivered({ deliveredAt: hoursAgo(80) }), NOW)).toBe(0);

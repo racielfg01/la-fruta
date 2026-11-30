@@ -38,9 +38,10 @@ export function canRateDelivery(
   now: Date = new Date()
 ): boolean {
   if (record.status !== "delivered") return false;
-  if (record.deliveryRating !== null && record.deliveryRating !== undefined && record.deliveryRating !== "") {
-    return false;
-  }
+  // PocketBase guarda 0 en los campos numéricos sin llenar. Solo una
+  // valoración de 1 a 5 cuenta como ya enviada.
+  const rating = Number(record.deliveryRating);
+  if (Number.isFinite(rating) && rating >= 1 && rating <= 5) return false;
   const delivered = deliveredTime(record);
   if (delivered === null) return false;
   const elapsed = hoursSince(delivered, now);

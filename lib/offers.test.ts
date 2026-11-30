@@ -269,6 +269,15 @@ describe("cableado de las ofertas públicas", () => {
     expect(card).not.toContain("line-clamp-2 text-xs");
   });
 
+  test("la miniatura móvil tiene proporción fija y no recorta la imagen", () => {
+    expect(card).toContain("aspect-[4/5] sm:aspect-[16/9]");
+    expect(card).toContain("absolute inset-0");
+    expect(card).toContain("object-contain");
+    expect(card).not.toContain(
+      "h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+    );
+  });
+
   test("la página de ofertas existe con metadatos y listado", () => {
     expect(pagina).toContain("export const metadata");
     expect(pagina).toContain("getPublicOffers");

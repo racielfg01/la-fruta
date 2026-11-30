@@ -110,7 +110,7 @@ export function OfferCard({
     <img
       src={offer.image}
       alt={offer.name}
-      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+      className="h-full w-full object-contain p-1 transition-transform duration-500 group-hover:scale-[1.03]"
     />
   ) : (
     <div className="flex h-full items-center justify-center">
@@ -120,13 +120,13 @@ export function OfferCard({
 
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-xl border bg-card">
-      <div className="relative aspect-[16/9] bg-muted">
+      <div className="relative aspect-[4/5] sm:aspect-[16/9] overflow-hidden bg-muted">
         <Dialog>
           <DialogTrigger asChild>
             <button
               type="button"
               aria-label={`Ver detalles de ${offer.name}`}
-              className="group block h-full w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className="group absolute inset-0 block h-full w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               {image}
             </button>
@@ -139,7 +139,7 @@ export function OfferCard({
                   <img
                     src={offer.image}
                     alt={offer.name}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-contain p-1"
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center">

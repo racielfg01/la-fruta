@@ -100,6 +100,24 @@ La llamada directa a la server action (con su `Next-Action`) devuelve
 `1:E{"digest":…}` y HTTP 500 en el caso forjado: la acción lanza y no se
 devuelve nada.
 
+## Puerta del perfil del cliente
+
+Al recargar `/perfil` con F5, un cliente con sesión válida era enviado a
+`/auth/login`. La causa era la misma familia de error: el perfil decidía con
+`isAuthenticated` antes de que `AuthProvider` confirmara el token cacheado.
+Navegar desde la cabecera sí funcionaba porque la sesión ya estaba validada.
+
+`lib/profile-gate.ts` añade la espera que faltaba: mientras
+`sessionValidated` sea `false`, la puerta devuelve `wait` y no redirige; solo
+después decide entre `login` y `allow`. `app/perfil/page.tsx` usa esa puerta
+antes de cargar pedidos o pintar el perfil.
+
+Pruebas: `lib/profile-gate.test.ts` (3 casos). En navegador, con un usuario
+temporal creado y borrado después: recargar `/perfil` mantiene la sesión y la
+cabecera «Mi Perfil»; borrar el almacenamiento local y recargar sí redirige a
+`/auth/login`. `pnpm verify`: 441 pruebas en 62 archivos, 0 errores de lint y
+tipos.
+
 ## Next
 
 - Exigir el permiso por sección en el uploader si algún día se mueve la

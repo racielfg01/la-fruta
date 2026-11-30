@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuthStore, AuthUser } from "@/lib/auth-context";
+import { profileGate } from "@/lib/profile-gate";
 import { useRouter } from "next/navigation";
 import {
   getUserOrders,
@@ -49,7 +50,7 @@ import { whatsAppLink } from "@/lib/whatsapp";
 import type { Order } from "@/lib/admin-store";
 
 export default function ProfilePage() {
-  const { user, token, isAuthenticated, setUser } = useAuthStore();
+  const { user, token, isAuthenticated, sessionValidated, setUser } = useAuthStore();
   const router = useRouter();
   const { formatOrderMoney } = useOrderMoney();
   const settings = useSettingsStore((s) => s.settings);
@@ -80,6 +81,7 @@ export default function ProfilePage() {
     address: "",
     gender: "",
   });
+  const gate = profileGate({ sessionValidated, isAuthenticated });
 
   const loadOrders = useCallback(async () => {
     if (!token) return;
@@ -118,14 +120,15 @@ export default function ProfilePage() {
   }, [initSettings]);
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (gate === "wait") return;
+    if (gate === "login") {
       router.push("/auth/login");
       return;
     }
     // Carga inicial de pedidos al autenticar; el estado de carga vive en loadOrders.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadOrders();
-  }, [isAuthenticated, loadOrders, router]);
+  }, [gate, loadOrders, router]);
 
   useEffect(() => {
     if (!user) return;
@@ -254,7 +257,7 @@ export default function ProfilePage() {
     return pages;
   };
 
-  if (!isAuthenticated) return null;
+  if (gate !== "allow" || !user) return null;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">

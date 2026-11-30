@@ -835,6 +835,12 @@ export default function CheckoutPage() {
       const result = await createOrderAction(orderData, token!);
       if (result.success) {
         clearCart();
+        toast.success("Pedido creado correctamente", {
+          description: "Una vez creado, no se podrá cancelar.",
+          position: "top-center",
+          duration: 8000,
+          closeButton: true,
+        });
         // El importe en efectivo lo manda el servidor (ya redondeado con la
         // tasa vigente); en transferencia se muestra el total exacto.
         const confirmationAmount =

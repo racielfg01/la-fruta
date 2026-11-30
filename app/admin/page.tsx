@@ -203,67 +203,69 @@ export default function AdminDashboard() {
       {/* Revenue & Summary Cards */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
         {can("orders") && (
-        <Card className="overflow-hidden">
-          <CardContent className="flex items-start gap-3 p-4 sm:items-center sm:gap-4 sm:p-6">
-            <div className="shrink-0 rounded-full bg-green-500/10 p-2 sm:p-3">
-              <DollarSign className="h-5 w-5 text-green-500 sm:h-6 sm:w-6" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs text-muted-foreground sm:text-sm">Ingresos Totales</p>
-              <p className="break-words text-xl font-bold leading-tight sm:text-2xl">
-                {defaultCurrency?.symbol || "$"}
-                {totalRevenue.toFixed(2)}
-              </p>
-              <p className="mt-0.5 break-words text-xs text-muted-foreground">
-                De {completedOrders} órdenes completadas
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+          <Link href="/admin/ordenes">
+            <Card className="h-full cursor-pointer transition-shadow hover:shadow-md">
+              <CardHeader className="flex flex-row items-center justify-between pb-0 sm:pb-2">
+                <CardTitle className="text-xs font-medium text-muted-foreground sm:text-sm">
+                  Ingresos Totales
+                </CardTitle>
+                <DollarSign className="h-4 w-4 shrink-0 text-green-500 sm:h-5 sm:w-5" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-xl font-bold sm:text-2xl">
+                  {defaultCurrency?.symbol || "$"}
+                  {totalRevenue.toFixed(2)}
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  De {completedOrders} órdenes completadas
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
         )}
         {can("shipping") && (
-        <Card className="overflow-hidden">
-          <CardContent className="flex items-start gap-3 p-4 sm:items-center sm:gap-4 sm:p-6">
-            <div className="shrink-0 rounded-full bg-primary/10 p-2 sm:p-3">
-              <Truck className="h-5 w-5 text-primary sm:h-6 sm:w-6" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs text-muted-foreground sm:text-sm">Envío Promedio</p>
-              <p className="break-words text-xl font-bold leading-tight sm:text-2xl">
-                {defaultCurrency?.symbol || "$"}
-                {avgDeliveryPrice.toFixed(2)}
-              </p>
-              <p className="mt-0.5 break-words text-xs text-muted-foreground">
-                {deliveryZones.length} zonas configuradas
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+          <Link href="/admin/envios">
+            <Card className="h-full cursor-pointer transition-shadow hover:shadow-md">
+              <CardHeader className="flex flex-row items-center justify-between pb-0 sm:pb-2">
+                <CardTitle className="text-xs font-medium text-muted-foreground sm:text-sm">
+                  Envío Promedio
+                </CardTitle>
+                <Truck className="h-4 w-4 shrink-0 text-primary sm:h-5 sm:w-5" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-xl font-bold sm:text-2xl">
+                  {defaultCurrency?.symbol || "$"}
+                  {avgDeliveryPrice.toFixed(2)}
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {deliveryZones.length} zonas configuradas
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
         )}
         {can("settings") && (
-        <Link href="/admin/configuracion?tab=monedas" className="min-w-0">
-          <Card className="h-full cursor-pointer overflow-hidden transition-shadow hover:shadow-md">
-            <CardContent className="flex items-start gap-3 p-4 sm:items-center sm:gap-4 sm:p-6">
-              <div className="shrink-0 rounded-full bg-blue-500/10 p-2 sm:p-3">
-                <Coins className="h-5 w-5 text-blue-500 sm:h-6 sm:w-6" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs text-muted-foreground sm:text-sm">Monedas</p>
-                <p className="break-words text-xl font-bold leading-tight sm:text-2xl">
+          <Link href="/admin/configuracion?tab=monedas">
+            <Card className="h-full cursor-pointer transition-shadow hover:shadow-md">
+              <CardHeader className="flex flex-row items-center justify-between pb-0 sm:pb-2">
+                <CardTitle className="text-xs font-medium text-muted-foreground sm:text-sm">
+                  Monedas
+                </CardTitle>
+                <Coins className="h-4 w-4 shrink-0 text-blue-500 sm:h-5 sm:w-5" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-xl font-bold sm:text-2xl">
                   {activeCurrencies}
-                  <span className="text-sm font-normal text-muted-foreground">
-                    {" "}/ {totalCurrencies} activas
-                  </span>
-                </p>
-                <p className="mt-0.5 break-words text-xs text-muted-foreground">
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {activeCurrencies} de {totalCurrencies} activas
                   {defaultCurrency
-                    ? `${defaultCurrency.code} (${defaultCurrency.symbol}) predeterminada`
-                    : "Sin moneda predeterminada"}
+                    ? ` · ${defaultCurrency.code} predeterminada`
+                    : ""}
                 </p>
-              </div>
-            </CardContent>
-          </Card>
-        </Link>
+              </CardContent>
+            </Card>
+          </Link>
         )}
       </div>
 

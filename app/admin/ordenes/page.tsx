@@ -189,6 +189,7 @@ export default function OrdersPage() {
       icon: ShoppingBag,
       color: "primary",
       tooltip: "Número total de órdenes realizadas en la plataforma",
+      description: "Todas las órdenes registradas",
     },
     {
       key: "pending",
@@ -197,6 +198,7 @@ export default function OrdersPage() {
       icon: Clock,
       color: "yellow",
       tooltip: "Órdenes que esperan confirmación",
+      description: "Esperando confirmación",
     },
     {
       key: "inProgress",
@@ -205,6 +207,7 @@ export default function OrdersPage() {
       icon: Truck,
       color: "blue",
       tooltip: "Órdenes en preparación o enviadas",
+      description: "En preparación o enviadas",
     },
     {
       key: "completed",
@@ -213,6 +216,7 @@ export default function OrdersPage() {
       icon: CheckCircle,
       color: "green",
       tooltip: "Órdenes entregadas exitosamente",
+      description: "Entregadas exitosamente",
     },
     {
       key: "revenue",
@@ -221,15 +225,16 @@ export default function OrdersPage() {
       icon: CreditCard,
       color: "primary",
       tooltip: "Ingresos totales de órdenes pagadas",
+      description: "Órdenes pagadas",
       isCurrency: true,
     },
   ];
 
-  const colorClasses = {
-    primary: "bg-primary/10 text-primary",
-    yellow: "bg-yellow-500/10 text-yellow-600 dark:text-yellow-400",
-    blue: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
-    green: "bg-green-500/10 text-green-600 dark:text-green-400",
+  const iconColorClasses = {
+    primary: "text-primary",
+    yellow: "text-yellow-600 dark:text-yellow-400",
+    blue: "text-blue-600 dark:text-blue-400",
+    green: "text-green-600 dark:text-green-400",
   };
 
   // Paginación: cambiar página
@@ -263,46 +268,44 @@ export default function OrdersPage() {
             return (
               <Card
                 key={card.key}
-                className="group transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 cursor-default"
+                className="h-full transition-shadow duration-200 hover:shadow-md"
               >
-                <CardContent className="flex items-center gap-3 p-3 sm:p-4">
-                  <div
+                <CardHeader className="flex flex-row items-center justify-between gap-2 pb-0 sm:pb-2">
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <CardTitle className="truncate text-xs font-medium text-muted-foreground sm:text-sm">
+                      {card.label}
+                    </CardTitle>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          className="text-muted-foreground transition-colors hover:text-foreground"
+                          aria-label={`Más información sobre ${card.label}`}
+                        >
+                          <Info className="h-3 w-3 shrink-0" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent side="top" className="max-w-xs">
+                        <p>{card.tooltip}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
+                  <Icon
                     className={cn(
-                      "rounded-full p-2 sm:p-3 transition-colors duration-200",
-                      colorClasses[card.color as keyof typeof colorClasses]
+                      "h-4 w-4 shrink-0 sm:h-5 sm:w-5",
+                      iconColorClasses[
+                        card.color as keyof typeof iconColorClasses
+                      ]
                     )}
                     aria-hidden="true"
-                  >
-                    <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                  />
+                </CardHeader>
+                <CardContent>
+                  <div className="break-words text-xl font-bold leading-tight sm:text-2xl">
+                    {displayValue}
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <p className="text-xs sm:text-sm text-muted-foreground truncate">
-                        {card.label}
-                      </p>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <button
-                            className="text-muted-foreground hover:text-foreground transition-colors"
-                            aria-label={`Más información sobre ${card.label}`}
-                          >
-                            <Info className="h-3 w-3" />
-                          </button>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" className="max-w-xs">
-                          <p>{card.tooltip}</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </div>
-                    <p className="break-words text-xl font-bold leading-tight tracking-tight sm:text-2xl lg:text-3xl">
-                      {displayValue}
-                    </p>
-                    {usdValue && (
-                      <p className="mt-0.5 break-words text-xs text-muted-foreground">
-                        {usdValue}
-                      </p>
-                    )}
-                  </div>
+                  <p className="mt-1 break-words text-xs text-muted-foreground">
+                    {usdValue ?? card.description}
+                  </p>
                 </CardContent>
               </Card>
             );

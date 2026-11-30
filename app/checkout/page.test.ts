@@ -22,3 +22,21 @@ describe("toast de confirmación del pedido", () => {
     expect(page).toContain("closeButton: true");
   });
 });
+
+describe("confirmación antes de crear el pedido", () => {
+  const aviso =
+    "Una vez confirmado el pedido, no será posible cancelarlo, ya que a partir de ese momento comenzamos a asignar todos nuestros recursos para garantizar una entrega con la mejor calidad posible";
+
+  test("muestra el aviso exacto en un diálogo de confirmación", () => {
+    expect(page).toContain(aviso);
+    expect(page).toContain("<AlertDialog");
+    expect(page).toContain("<AlertDialogAction");
+  });
+
+  test("los botones abren el diálogo en vez de enviar el pedido directo", () => {
+    expect(page).toContain("onSubmit={requestConfirmation}");
+    expect(page).toContain("onClick={requestConfirmation}");
+    expect(page).not.toContain("onClick={() => handleSubmit()}");
+    expect(page).toContain("void handleSubmit()");
+  });
+});

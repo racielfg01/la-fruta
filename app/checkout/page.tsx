@@ -11,6 +11,16 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -189,6 +199,7 @@ export default function CheckoutPage() {
   const [zonesLoading, setZonesLoading] = useState(false);
 
   const [isProcessing, setIsProcessing] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const processingRef = useRef(false);
   const [currencies, setCurrencies] = useState<Currency[]>([]);
   const [selectedCurrency, setSelectedCurrency] = useState<Currency | null>(
@@ -735,10 +746,7 @@ export default function CheckoutPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedZone?.name]);
 
-  const handleSubmit = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    if (processingRef.current || isProcessing) return;
-
+  const validateCheckout = () => {
     const errors: Record<string, string> = {};
     if (!selectedZoneId) errors.zone = "Selecciona una zona de envío";
     if (!address.trim())
@@ -782,10 +790,22 @@ export default function CheckoutPage() {
       const firstError = Object.keys(errors).find((k) => refMap[k]);
       if (firstError) scrollToField(refMap[firstError]);
       else toast.error(Object.values(errors)[0]);
-      return;
+      return false;
     }
 
     setFieldErrors({});
+    return true;
+  };
+
+  const requestConfirmation = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!validateCheckout()) return;
+    setConfirmOpen(true);
+  };
+
+  const handleSubmit = async () => {
+    if (processingRef.current || isProcessing) return;
+    if (!validateCheckout()) return;
     if (!selectedCurrency || !selectedZone || !selectedOption) return;
     processingRef.current = true;
     setIsProcessing(true);
@@ -947,7 +967,7 @@ export default function CheckoutPage() {
 
         <div className="grid gap-6 lg:grid-cols-[1fr_360px] lg:gap-8">
           {/* Columna izquierda — formulario */}
-          <form onSubmit={handleSubmit} className="min-w-0 space-y-5">
+          <form onSubmit={requestConfirmation} className="min-w-0 space-y-5">
             {/* 1. Entrega */}
             <Section
               step={1}
@@ -1929,7 +1949,7 @@ export default function CheckoutPage() {
                 <Button
                   className="min-h-[44px] w-full gap-2"
                   size="lg"
-                  onClick={() => handleSubmit()}
+                  onClick={requestConfirmation}
                   disabled={isProcessing || !selectedOption?.available}
                 >
                   {isProcessing ? (
@@ -1973,7 +1993,7 @@ export default function CheckoutPage() {
           <Button
             className="min-h-[44px] shrink-0 gap-2"
             size="lg"
-            onClick={() => handleSubmit()}
+            onClick={requestConfirmation}
             disabled={isProcessing || !selectedOption?.available}
           >
             {isProcessing ? (
@@ -1988,6 +2008,23 @@ export default function CheckoutPage() {
           </Button>
         </div>
       </div>
+
+      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Confirmar pedido?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Una vez confirmado el pedido, no será posible cancelarlo, ya que a partir de ese momento comenzamos a asignar todos nuestros recursos para garantizar una entrega con la mejor calidad posible
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void handleSubmit()}>
+              Confirmar pedido
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

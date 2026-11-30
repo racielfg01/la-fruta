@@ -34,15 +34,23 @@ solo el admin. Además, el icono instalado en móviles debe verse redondeado.
 
 ## Evidencia
 
-- `lib/order-ratings.test.ts`: 10 pruebas. Cubren el cierre exacto a las 72 h,
+- `lib/order-ratings.test.ts`: 14 pruebas. Cubren el cierre exacto a las 72 h,
   fechas ausentes o inválidas, entregas futuras, órdenes no entregadas, una
-  segunda valoración y los límites de estrellas y texto.
+  segunda valoración, el cero por defecto de PocketBase como «sin valorar» y
+  los límites de estrellas y texto.
 - Vista temporal con una orden entregada en navegador, a 390 × 844 y 1280 ×
   900: el bloque «Valoración de la entrega» aparece con cinco botones de
   estrella, área de texto, contador de horas restantes y sin desbordamiento.
   Al enviar, el formulario se sustituye por el resumen con estrellas y texto.
-- `pnpm verify`: 281 pruebas en 37 archivos, 0 errores de tipos y de lint.
+- `pnpm verify`: 438 pruebas en 61 archivos, 0 errores de tipos y de lint.
 - Detector de Impeccable sin hallazgos en los archivos de interfaz.
+- Regresión corregida: PocketBase devuelve `delivery_rating: 0` cuando aún no
+  hay valoración. El cliente trataba cualquier valor no vacío como una
+  valoración existente y el formulario respondía «El plazo para valorar esta
+  entrega ha terminado». Ahora solo 1–5 cuentan como valoración enviada.
+  Verificado en navegador: enviar 5 estrellas con texto guarda la valoración,
+  al cerrar y reabrir la orden se muestra el resumen, y PocketBase conserva
+  `delivery_rating` y `delivery_comment`.
 - Icono `any` inspeccionado visualmente: esquinas redondeadas y tomato centrado.
   Variante `maskable` con fondo crema hasta los bordes y sin recorte del dibujo.
 

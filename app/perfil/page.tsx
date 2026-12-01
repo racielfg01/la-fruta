@@ -48,6 +48,10 @@ import { OrderStatusBadge } from "@/components/order-badges";
 import { useOrderMoney } from "@/lib/use-order-money";
 import { cn } from "@/lib/utils";
 import { formatOrderDate } from "@/lib/order-dates";
+import {
+  ORDER_STATUS_LABELS,
+  orderStatusAccentClass,
+} from "@/lib/order-flow";
 import { useSettingsStore } from "@/lib/settings-store";
 import { whatsAppLink } from "@/lib/whatsapp";
 import type { Order } from "@/lib/admin-store";
@@ -495,8 +499,15 @@ export default function ProfilePage() {
                         {currentOrders.map((order) => (
                           <Card
                             key={order.id}
-                            className="overflow-hidden transition-shadow hover:shadow-sm"
+                            className="relative overflow-hidden transition-shadow hover:shadow-md"
                           >
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "absolute inset-y-0 left-0 w-1",
+                                orderStatusAccentClass(order.status)
+                              )}
+                            />
                             <div
                               role="button"
                               tabIndex={0}
@@ -512,19 +523,26 @@ export default function ProfilePage() {
                                 }
                               }}
                               aria-haspopup="dialog"
-                              className="flex w-full flex-wrap items-center justify-between gap-3 p-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                              aria-label={
+                                `Orden #${order.id.slice(0, 8)}, ${ORDER_STATUS_LABELS[order.status]}, ${formatOrderMoney(order.total, order.currencyCode)}. Ver detalles`
+                              }
+                              className="group flex w-full flex-wrap items-center justify-between gap-3 p-4 pl-5 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                             >
                               <div className="min-w-0 flex-1">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <span className="font-mono text-sm font-semibold">
+                                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                                  <OrderStatusBadge
+                                    status={order.status}
+                                    className="px-2.5 py-1 font-semibold shadow-sm"
+                                    dotClassName="size-2"
+                                  />
+                                  <span className="font-mono text-xs font-medium text-muted-foreground">
                                     #{order.id.slice(0, 8)}
                                   </span>
                                   <span className="text-xs text-muted-foreground">
                                     {formatOrderDate(order.createdAt)}
                                   </span>
-                                  <OrderStatusBadge status={order.status} />
                                 </div>
-                                <p className="mt-1 truncate text-sm text-muted-foreground">
+                                <p className="mt-2 truncate text-sm text-muted-foreground">
                                   {order.items.length} producto
                                   {order.items.length !== 1 && "s"}
                                   {order.userName &&
@@ -543,7 +561,12 @@ export default function ProfilePage() {
                                   }}
                                   aria-label={`Valorar la orden #${order.id.slice(0, 8)}`}
                                   title="Valorar entrega"
-                                  className="shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                  className={cn(
+                                    "shrink-0 rounded-md border p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                    Number(order.deliveryRating) >= 1
+                                      ? "border-amber-300/60 bg-amber-50/60"
+                                      : "border-border/70"
+                                  )}
                                 >
                                   <Star
                                     className={cn(
@@ -554,14 +577,19 @@ export default function ProfilePage() {
                                     aria-hidden="true"
                                   />
                                 </button>
-                                <span className="text-lg font-bold tabular-nums">
-                                  {formatOrderMoney(
-                                    order.total,
-                                    order.currencyCode
-                                  )}
-                                </span>
+                                <div className="text-right">
+                                  <span className="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                                    Total
+                                  </span>
+                                  <span className="text-lg font-bold tabular-nums">
+                                    {formatOrderMoney(
+                                      order.total,
+                                      order.currencyCode
+                                    )}
+                                  </span>
+                                </div>
                                 <ChevronRight
-                                  className="size-4 text-muted-foreground"
+                                  className="size-4 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5"
                                   aria-hidden="true"
                                 />
                               </div>

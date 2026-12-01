@@ -25,9 +25,11 @@ const PAYMENT_STATUS_CLASSES: Record<Order["paymentStatus"], string> = {
 
 function Badge({
   className,
+  dotClassName,
   children,
 }: {
   className: string;
+  dotClassName?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -38,7 +40,10 @@ function Badge({
       )}
     >
       <span
-        className="size-1.5 shrink-0 rounded-full bg-current opacity-70"
+        className={cn(
+          "size-1.5 shrink-0 rounded-full bg-current opacity-70",
+          dotClassName
+        )}
         aria-hidden="true"
       />
       {children}
@@ -49,12 +54,17 @@ function Badge({
 export function OrderStatusBadge({
   status,
   className,
+  dotClassName,
 }: {
   status: Order["status"];
   className?: string;
+  dotClassName?: string;
 }) {
   return (
-    <Badge className={cn(ORDER_STATUS_CLASSES[status], className)}>
+    <Badge
+      className={cn(ORDER_STATUS_CLASSES[status], className)}
+      dotClassName={dotClassName}
+    >
       {ORDER_STATUS_LABELS[status] ?? status}
     </Badge>
   );

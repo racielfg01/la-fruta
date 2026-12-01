@@ -35,6 +35,20 @@ export function canCancelOrder(status: Order["status"]): boolean {
   return status === "pending" || status === "confirmed" || status === "preparing";
 }
 
+/** Color sólido de la franja de estado en el historial de órdenes. */
+const ORDER_STATUS_ACCENTS: Record<Order["status"], string> = {
+  pending: "bg-yellow-400",
+  confirmed: "bg-blue-400",
+  preparing: "bg-orange-400",
+  shipped: "bg-purple-400",
+  delivered: "bg-green-500",
+  cancelled: "bg-red-500",
+};
+
+export function orderStatusAccentClass(status: Order["status"]): string {
+  return ORDER_STATUS_ACCENTS[status];
+}
+
 export function paymentMethodLabel(method: string): string {
   switch (method) {
     case "cash":

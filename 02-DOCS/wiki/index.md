@@ -17,6 +17,7 @@
 | [seo-aeo-local.md](ftd/seo-aeo-local.md) | Visibilidad local en Google y agentes de IA |
 | [admin-movil.md](ftd/admin-movil.md) | Densidad y navegación del panel en móvil |
 | [valoracion-entrega.md](ftd/valoracion-entrega.md) | Valoración de entregas e icono redondeado |
+| [historial-ordenes-card.md](ftd/historial-ordenes-card.md) | Card del historial: estado reconocible de un vistazo |
 | [ofertas-moneda.md](ftd/ofertas-moneda.md) | Precio de ofertas en la moneda predeterminada |
 | [aviso-sin-dispositivos-admin.md](ftd/aviso-sin-dispositivos-admin.md) | Aviso cuando el admin no tiene dispositivos activos |
 | [cumpleanos-clientes.md](ftd/cumpleanos-clientes.md) | Fecha de nacimiento y cumpleaños de clientes |

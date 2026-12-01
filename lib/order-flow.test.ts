@@ -4,6 +4,7 @@ import {
   ORDER_STATUS_LABELS,
   canCancelOrder,
   nextOrderStatus,
+  orderStatusAccentClass,
   paymentMethodLabel,
 } from "./order-flow";
 
@@ -44,5 +45,25 @@ describe("etiquetas", () => {
     expect(paymentMethodLabel("cash")).toBe("Efectivo");
     expect(paymentMethodLabel("transfer_cup")).toBe("Transferencia CUP");
     expect(paymentMethodLabel("")).toBe("No especificado");
+  });
+});
+
+
+describe("orderStatusAccentClass", () => {
+  it("da un color distinto a cada estado", () => {
+    const statuses = [...ORDER_FLOW, "cancelled" as const];
+    const accents = statuses.map((status) => orderStatusAccentClass(status));
+    expect(new Set(accents).size).toBe(statuses.length);
+  });
+
+  it("reserva verde para entregado y rojo para cancelado", () => {
+    expect(orderStatusAccentClass("delivered")).toContain("green");
+    expect(orderStatusAccentClass("cancelled")).toContain("red");
+  });
+
+  it("devuelve clases de fondo de Tailwind", () => {
+    for (const status of [...ORDER_FLOW, "cancelled" as const]) {
+      expect(orderStatusAccentClass(status)).toMatch(/^bg-/);
+    }
   });
 });

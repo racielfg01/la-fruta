@@ -37,6 +37,7 @@ import {
   MessageCircle,
   Clock,
   Gift,
+  Eye,
   Star,
 } from "lucide-react";
 import Link from "next/link";
@@ -508,26 +509,7 @@ export default function ProfilePage() {
                                 orderStatusAccentClass(order.status)
                               )}
                             />
-                            <div
-                              role="button"
-                              tabIndex={0}
-                              onClick={() => {
-                                setViewingOrder(order);
-                                setDetailOpen(true);
-                              }}
-                              onKeyDown={(event) => {
-                                if (event.key === "Enter" || event.key === " ") {
-                                  event.preventDefault();
-                                  setViewingOrder(order);
-                                  setDetailOpen(true);
-                                }
-                              }}
-                              aria-haspopup="dialog"
-                              aria-label={
-                                `Orden #${order.id.slice(0, 8)}, ${ORDER_STATUS_LABELS[order.status]}, ${formatOrderMoney(order.total, order.currencyCode)}. Ver detalles`
-                              }
-                              className="group flex w-full flex-wrap items-center justify-between gap-3 p-4 pl-5 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                            >
+                            <div className="flex w-full flex-wrap items-center justify-between gap-3 p-4 pl-5">
                               <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
                                   <OrderStatusBadge
@@ -542,56 +524,62 @@ export default function ProfilePage() {
                                     {formatOrderDate(order.createdAt)}
                                   </span>
                                 </div>
-                                <p className="mt-2 truncate text-sm text-muted-foreground">
-                                  {order.items.length} producto
-                                  {order.items.length !== 1 && "s"}
-                                  {order.userName &&
-                                    order.userName !== user?.name && (
-                                      <> · Para: {order.userName}</>
-                                    )}
-                                </p>
-                              </div>
-                              <div className="flex shrink-0 items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    setRatingOrder(order);
-                                    setRatingOpen(true);
-                                  }}
-                                  aria-label={`Valorar la orden #${order.id.slice(0, 8)}`}
-                                  title="Valorar entrega"
-                                  className={cn(
-                                    "shrink-0 rounded-md border p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                                    Number(order.deliveryRating) >= 1
-                                      ? "border-amber-300/60 bg-amber-50/60"
-                                      : "border-border/70"
-                                  )}
-                                >
-                                  <Star
-                                    className={cn(
-                                      "size-4",
-                                      Number(order.deliveryRating) >= 1 &&
-                                        "fill-amber-400 text-amber-400"
-                                    )}
-                                    aria-hidden="true"
-                                  />
-                                </button>
-                                <div className="text-right">
-                                  <span className="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                                    Total
+                                <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                  <span className="truncate text-sm text-muted-foreground">
+                                    {order.items.length} producto
+                                    {order.items.length !== 1 && "s"}
+                                    {order.userName &&
+                                      order.userName !== user?.name && (
+                                        <> · Para: {order.userName}</>
+                                      )}
                                   </span>
-                                  <span className="text-lg font-bold tabular-nums">
+                                  <span className="text-base font-bold tabular-nums text-foreground">
                                     {formatOrderMoney(
                                       order.total,
                                       order.currencyCode
                                     )}
                                   </span>
                                 </div>
-                                <ChevronRight
-                                  className="size-4 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5"
-                                  aria-hidden="true"
-                                />
+                              </div>
+                              <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="flex-1 sm:flex-none"
+                                  onClick={() => {
+                                    setViewingOrder(order);
+                                    setDetailOpen(true);
+                                  }}
+                                  aria-label={`Ver detalles de la orden #${order.id.slice(0, 8)}, ${ORDER_STATUS_LABELS[order.status]}`}
+                                >
+                                  <Eye className="size-4" />
+                                  Detalles
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className={cn(
+                                    "flex-1 sm:flex-none",
+                                    Number(order.deliveryRating) >= 1 &&
+                                      "text-amber-600 hover:bg-amber-50 hover:text-amber-700 dark:hover:bg-amber-500/10"
+                                  )}
+                                  onClick={() => {
+                                    setRatingOrder(order);
+                                    setRatingOpen(true);
+                                  }}
+                                  aria-label={`Valorar la orden #${order.id.slice(0, 8)}`}
+                                  title="Valorar entrega"
+                                >
+                                  <Star
+                                    className={cn(
+                                      "size-4",
+                                      Number(order.deliveryRating) >= 1 &&
+                                        "fill-amber-400 text-amber-500"
+                                    )}
+                                    aria-hidden="true"
+                                  />
+                                  Valorar
+                                </Button>
                               </div>
                             </div>
                           </Card>

@@ -19,11 +19,12 @@ ID, la fecha, los productos y el total.
   confirmado, amarillo pendiente y rojo cancelado.
 - El badge de estado pasa al inicio de la card, con punto más grande y fondo
   marcado; ID y fecha quedan como metadatos secundarios.
-- Total con etiqueta pequeña encima, separado visualmente de la estrella.
-- Botón de valoración con borde discreto, ámbar solo cuando ya hay valoración.
-- La card sigue abriendo el detalle; la estrella sigue abriendo su propio modal
-  sin propagar el clic.
-- `aria-label` de la card nombra estado e importe para lectores de pantalla.
+- El importe va en la línea de productos, a la izquierda, en negrita.
+- A la derecha solo quedan las acciones explícitas: «Detalles» (botón con
+  icono de ojo) y «Valorar» (estrella ámbar cuando ya hay valoración). En
+  móvil ocupan el ancho completo; en escritorio se alinean a la derecha.
+- La card ya no es un único botón: cada acción tiene su propio `aria-label`
+  con número de orden y estado, para lectores de pantalla.
 
 **Fuera**
 - Agrupar o separar la lista por estado.
@@ -38,7 +39,9 @@ ID, la fecha, los productos y el total.
 - [x] Añadir la franja y reordenar la jerarquía en `app/perfil/page.tsx`.
 - [x] Permitir `dotClassName` en `OrderStatusBadge` sin cambiar a los demás
   callers.
-- [x] Verificar lint, tipos, tests y build.
+- [x] Mover el importe junto a los productos y dejar solo «Detalles» y
+  «Valorar» a la derecha.
+- [x] Verificar lint, tipos, tests y build tras el cambio de acciones.
 - [ ] Comprobar la card en navegador o móvil real.
 
 ## Evidencia
@@ -48,8 +51,8 @@ ID, la fecha, los productos y el total.
   is not a function` y pasaron al añadir la función.
 - Suite completa: 451 pruebas en 62 archivos, 0 errores de lint y de tipos.
 - `next build`: correcto, `/perfil` sigue prerenderizado.
-- Detector de Impeccable sobre `app/perfil/page.tsx` y
-  `components/order-badges.tsx`: sin hallazgos.
+- Detector de Impeccable sobre `app/perfil/page.tsx` (incluido el cambio de
+  acciones) y `components/order-badges.tsx`: sin hallazgos.
 - No hay captura: el navegador integrado no está disponible en esta sesión,
   así que la comprobación visual queda pendiente.
 

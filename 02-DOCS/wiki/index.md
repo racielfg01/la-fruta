@@ -32,5 +32,6 @@
 | Configuración | [sdd/config.yaml](sdd/config.yaml) |
 | Constitución | [sdd/constitution.md](sdd/constitution.md) |
 | Specs | [sdd/specs/](sdd/specs/) |
+| [ofertas-solo-usd.md](sdd/specs/ofertas-solo-usd.md) | Ofertas solo USD |
 | Planes | [sdd/plans/](sdd/plans/) |
 | Decisiones | [sdd/decisions.md](sdd/decisions.md) |

@@ -44,7 +44,7 @@ el checkout sigue ofreciendo CUP y el aviso no cambia ni el precio ni el pago.
 
 ## Goals
 
-- Campo `usd_only` en `offers`., editable desde el diálogo de crear/editar de
+- Campo `usd_only` en `offers`, editable desde el diálogo de crear/editar de
   `/admin/ofertas` y visible en su tabla.
 - Precio de la oferta marcada en USD en portada y listado, sin importar la
   moneda elegida globalmente.
@@ -57,7 +57,7 @@ el checkout sigue ofreciendo CUP y el aviso no cambia ni el precio ni el pago.
 ## Non-goals / out of scope
 
 - Colecciones o monedas nuevas; ni cambiar tasas o redondeo de efectivo.
-- Cambiar la semántica de `currency_code': sigue siendo la moneda en que se
+- Cambiar la semántica de `currency_code`: sigue siendo la moneda en que se
   guardó el precio de la oferta, no la moneda de cobro.
 - Reescribir precios existentes ni convertir ofertas a USD en la base de datos.
 - Dividir la orden mixta en dos pedidos ni prohibir productos normales.
@@ -74,24 +74,27 @@ el checkout sigue ofreciendo CUP y el aviso no cambia ni el precio ni el pago.
 
 ### Datos y admin
 
-- `usd_only` es un campo booleano opcional en `offers'. Ausente o `false`
-  equivale a oferta normal; la migración deja las existentes en `true`.
+- `usd_only` es un campo booleano opcional en `offers`. Ausente equivale a
+  `true` (ofertas anteriores al campo); `false` explícito equivale a oferta
+  normal. La migración escribe `true` en las existentes para que el valor se
+  vea también en el admin.
 - `OfferInput.usdOnly?: boolean`, `AdminOffer.usdOnly: boolean` y
-  `PublicOffer.usdOnly: boolean`, a través de `toAdminOffer` / `toPublicOffer`..
+  `PublicOffer.usdOnly: boolean`, a través de `toAdminOffer` / `toPublicOffer`.
 - `addOfferAction` default `true` cuando no llega el campo;
   `editOfferAction` lo escribe solo cuando llega explícito. La importación
   Excel hereda el default del servidor.
-- Formulario de `/admin/ofertas': casilla «Solo USD» marcada por defecto al
+- Formulario de `/admin/ofertas`: casilla «Solo USD» marcada por defecto al
   crear y precargada al editar; la tabla muestra una insignia discreta cuando
   está activa. El toggle no toca `currency_code` ni el precio.
-- Script idempotente `scripts/ensure-offer-usd-only-field.mjs', con el mismo
-  patrón que `ensure-offer-currency-field.mjs': añade el campo y marca las
-  ofertas existentes en `true`. Si el campo ya existe, no toca nada.
+- Script idempotente `scripts/ensure-offer-usd-only-field.mjs`, con el mismo
+  patrón que `ensure-offer-currency-field.mjs`: añade el campo y marca las
+  ofertas existentes en `true`. Si el campo ya existe, respeta los valores que
+  el admin haya cambiado después.
 
 ### Portada y listado
 
-- `OfferCard` (compartido por `/` y `/ofertas') usa USD como moneda de
-  destino cuando `offer.usdOnly` es `true', en lugar de la moneda global.
+- `OfferCard` (compartido por `/` y `/ofertas`) usa USD como moneda de
+  destino cuando `offer.usdOnly` es `true`, en lugar de la moneda global.
 - Se reutiliza `convertOfferPrice` con la tasa USD activa. Si USD no está entre
   las monedas activas, se mantiene el comportamiento actual de visualización;
   no se inventa una tasa. El checkout seguirá bloqueando CUP igualmente.
@@ -108,6 +111,10 @@ el checkout sigue ofreciendo CUP y el aviso no cambia ni el precio ni el pago.
   oferta marcada debe elegir el primer tile USD disponible. Si no hay ningún
   método USD activo, se mantiene el mensaje existente de «No hay un método de
   pago disponible».
+- Los carritos guardados antes de la migración pueden traer líneas de oferta
+  sin `usdOnly` en el snapshot. Esas líneas se tratan como solo USD: se oculta
+  CUP y el servidor lo rechaza igual. Una oferta creada con el flag apagado
+  envía `false` explícito, así que no se ve afectada.
 - «Ver en USD» y «Precio en otras monedas» quedan limitados por la misma lista,
   sin controles nuevos.
 
@@ -118,6 +125,8 @@ el checkout sigue ofreciendo CUP y el aviso no cambia ni el precio ni el pago.
   devuelve un error claro y no crea el pedido ni descuenta stock.
 - La comprobación se hace con el registro leído de PocketBase, nunca con el
   `usdOnly` que venga del carrito del cliente.
+- La comparación de moneda se hace en mayúsculas (`String(...).toUpperCase()`),
+  para no depender de cómo el cliente escriba el código.
 - La validación existente de método de pago y moneda sigue vigente: ambas
   restricciones se aplican a la misma orden.
 

@@ -85,6 +85,34 @@ describe("validación de la valoración", () => {
     expect(validateDeliveryRating({ stars: 4, comment: "   " }).ok).toBe(false);
     expect(validateDeliveryRating({ stars: 4, comment: "x".repeat(501) }).ok).toBe(false);
   });
+
+  it("informa del motivo exacto cuando faltan estrellas", () => {
+    expect(validateDeliveryRating({ stars: 0, comment: "Bien" })).toEqual({
+      ok: false,
+      error: "Elige entre 1 y 5 estrellas.",
+    });
+  });
+
+  it("informa del motivo exacto cuando falta la descripción", () => {
+    expect(validateDeliveryRating({ stars: 3, comment: "  " })).toEqual({
+      ok: false,
+      error: "Escribe cómo fue la entrega.",
+    });
+  });
+
+  it("informa del límite de caracteres de la descripción", () => {
+    expect(validateDeliveryRating({ stars: 3, comment: "x".repeat(501) })).toEqual({
+      ok: false,
+      error: "Máximo 500 caracteres.",
+    });
+  });
+
+  it("acepta cuatro estrellas con descripción válida", () => {
+    expect(validateDeliveryRating({ stars: 4, comment: "Entrega puntual" })).toEqual({
+      ok: true,
+      value: { stars: 4, comment: "Entrega puntual" },
+    });
+  });
 });
 
 describe("resumen de valoraciones del panel", () => {

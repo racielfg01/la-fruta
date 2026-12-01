@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Loader2, Star } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -36,17 +36,12 @@ export function OrderRatingDialog({
   onOpenChange,
   onRateDelivery,
 }: OrderRatingDialogProps) {
-  const [stars, setStars] = useState(0);
-  const [comment, setComment] = useState("");
+  const [stars, setStars] = useState(() =>
+    Number(order?.deliveryRating) >= 1 ? Number(order?.deliveryRating) : 0
+  );
+  const [comment, setComment] = useState(order?.deliveryComment || "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (!open || !order) return;
-    setStars(Number(order.deliveryRating) >= 1 ? Number(order.deliveryRating) : 0);
-    setComment(order.deliveryComment || "");
-    setError("");
-  }, [order?.id, open]);
 
   if (!order) return null;
 

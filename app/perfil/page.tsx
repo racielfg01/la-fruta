@@ -37,13 +37,16 @@ import {
   MessageCircle,
   Clock,
   Gift,
+  Star,
 } from "lucide-react";
 import Link from "next/link";
 import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import ProfileReferrals from "@/components/profile-referrals";
 import { OrderDetailDialog } from "@/components/order-detail-dialog";
+import { OrderRatingDialog } from "@/components/order-rating-dialog";
 import { OrderStatusBadge } from "@/components/order-badges";
 import { useOrderMoney } from "@/lib/use-order-money";
+import { cn } from "@/lib/utils";
 import { formatOrderDate } from "@/lib/order-dates";
 import { useSettingsStore } from "@/lib/settings-store";
 import { whatsAppLink } from "@/lib/whatsapp";
@@ -73,6 +76,8 @@ export default function ProfilePage() {
   const [itemsPerPage, setItemsPerPage] = useState(5);
   const [viewingOrder, setViewingOrder] = useState<Order | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
+  const [ratingOrder, setRatingOrder] = useState<Order | null>(null);
+  const [ratingOpen, setRatingOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"profile" | "orders" | "referrals">("orders");
   const [formData, setFormData] = useState({
     name: "",
@@ -521,6 +526,26 @@ export default function ProfilePage() {
                                 </p>
                               </div>
                               <div className="flex shrink-0 items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    setRatingOrder(order);
+                                    setRatingOpen(true);
+                                  }}
+                                  aria-label={`Valorar la orden #${order.id.slice(0, 8)}`}
+                                  title="Valorar entrega"
+                                  className="shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                >
+                                  <Star
+                                    className={cn(
+                                      "size-4",
+                                      Number(order.deliveryRating) >= 1 &&
+                                        "fill-amber-400 text-amber-400"
+                                    )}
+                                    aria-hidden="true"
+                                  />
+                                </button>
                                 <span className="text-lg font-bold tabular-nums">
                                   {formatOrderMoney(
                                     order.total,
@@ -669,6 +694,14 @@ export default function ProfilePage() {
         onOpenChange={setDetailOpen}
         readOnly
         customer={user ? { name: user.name, email: user.email } : null}
+      />
+
+      <OrderRatingDialog
+        key={ratingOrder?.id ?? "none"}
+        order={ratingOrder}
+        open={ratingOpen}
+        onOpenChange={setRatingOpen}
+        onRateDelivery={handleRateDelivery}
       />
 
       <div className="h-20 md:hidden" />

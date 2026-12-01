@@ -46,6 +46,21 @@ describe("ventana para valorar la entrega", () => {
     expect(canRateDelivery(delivered({ deliveryRating: 0 }), NOW)).toBe(true);
   });
 
+  it("permite valorar a la hora de la entrega pero no a las 73 horas", () => {
+    expect(
+      canRateDelivery(
+        delivered({ deliveryRating: 0, deliveredAt: hoursAgo(1) }),
+        NOW
+      )
+    ).toBe(true);
+    expect(
+      canRateDelivery(
+        delivered({ deliveryRating: 0, deliveredAt: hoursAgo(73) }),
+        NOW
+      )
+    ).toBe(false);
+  });
+
   it("informa de las horas restantes redondeadas hacia abajo", () => {
     expect(deliveryRatingHoursLeft(delivered({ deliveredAt: hoursAgo(2.5) }), NOW)).toBe(69);
     expect(deliveryRatingHoursLeft(delivered({ deliveredAt: hoursAgo(80) }), NOW)).toBe(0);

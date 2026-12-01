@@ -668,7 +668,6 @@ export default function ProfilePage() {
         open={detailOpen}
         onOpenChange={setDetailOpen}
         readOnly
-        onRateDelivery={handleRateDelivery}
         customer={user ? { name: user.name, email: user.email } : null}
       />
 

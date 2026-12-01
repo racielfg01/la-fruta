@@ -657,11 +657,20 @@ export async function rateDeliveryAction(
     }
 
     const existing = deliveryRatingFromRecord(order);
-    if (!canRateDelivery({
-      status: order.status,
-      deliveredAt: existing.deliveredAt,
-      deliveryRating: existing.deliveryRating,
-    })) {
+    const previousRating = Number(existing.deliveryRating);
+    const isEditing =
+      order.status === "delivered" &&
+      Number.isInteger(previousRating) &&
+      previousRating >= 1 &&
+      previousRating <= 5;
+    const maySave =
+      isEditing ||
+      canRateDelivery({
+        status: order.status,
+        deliveredAt: existing.deliveredAt,
+        deliveryRating: existing.deliveryRating,
+      });
+    if (!maySave) {
       return {
         success: false,
         error: "El plazo para valorar esta entrega ha terminado",

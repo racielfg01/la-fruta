@@ -497,11 +497,19 @@ export default function ProfilePage() {
                             key={order.id}
                             className="overflow-hidden transition-shadow hover:shadow-sm"
                           >
-                            <button
-                              type="button"
+                            <div
+                              role="button"
+                              tabIndex={0}
                               onClick={() => {
                                 setViewingOrder(order);
                                 setDetailOpen(true);
+                              }}
+                              onKeyDown={(event) => {
+                                if (event.key === "Enter" || event.key === " ") {
+                                  event.preventDefault();
+                                  setViewingOrder(order);
+                                  setDetailOpen(true);
+                                }
                               }}
                               aria-haspopup="dialog"
                               className="flex w-full flex-wrap items-center justify-between gap-3 p-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
@@ -557,7 +565,7 @@ export default function ProfilePage() {
                                   aria-hidden="true"
                                 />
                               </div>
-                            </button>
+                            </div>
                           </Card>
                         ))}
                       </div>
@@ -696,11 +704,17 @@ export default function ProfilePage() {
         customer={user ? { name: user.name, email: user.email } : null}
       />
 
+      {/* La clave remonta el modal al cambiar de orden; al cerrar se limpia
+          ratingOrder para que reabrir la misma orden vuelva a precargar los
+          datos guardados en vez de conservar un borrador descartado. */}
       <OrderRatingDialog
         key={ratingOrder?.id ?? "none"}
         order={ratingOrder}
         open={ratingOpen}
-        onOpenChange={setRatingOpen}
+        onOpenChange={(next) => {
+          setRatingOpen(next);
+          if (!next) setRatingOrder(null);
+        }}
         onRateDelivery={handleRateDelivery}
       />
 

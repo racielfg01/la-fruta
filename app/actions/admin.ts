@@ -596,6 +596,7 @@ export async function addOfferAction(data: OfferInput, token: string): Promise<A
     end_date: toIsoOfferDate(data.endDate),
     notes: String(data.notes ?? ''),
     active: !!data.active,
+    usd_only: data.usdOnly ?? true,
   });
   return toAdminOffer(record as Record<string, any>);
 }
@@ -617,6 +618,7 @@ export async function editOfferAction(id: string, data: Partial<OfferInput>, tok
     // Combo: relación limpia (null); rebaja: el producto elegido.
     updateData.product_id = data.type === 'combo' || !data.productId ? null : data.productId;
   }
+  if (data.usdOnly !== undefined) updateData.usd_only = data.usdOnly;
   if (Object.keys(updateData).length === 0) {
     const current = await pb.collection('offers').getOne(id);
     return toAdminOffer(current as Record<string, any>);

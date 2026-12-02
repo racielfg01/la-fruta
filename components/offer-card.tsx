@@ -90,16 +90,22 @@ export function OfferCard({
 
   const sourceCode = offerCurrencyCode(offer);
   const formatOfferPrice = (price: number) => {
-    if (!defaultCurrency || currencies.length === 0) {
+    // Si la oferta es solo USD, se muestra en USD aunque la moneda global difiera.
+    const targetCurrency = offer.usdOnly
+      ? currencies.find((c) => String(c.code).toUpperCase() === "USD") ??
+        currencies.find((c) => String(c.code).toUpperCase() === "CUP")
+      : defaultCurrency;
+    const targetCode = targetCurrency?.code ?? sourceCode;
+    if (!targetCurrency || currencies.length === 0) {
       return `${price.toFixed(2)} ${sourceCode}`;
     }
     const converted = convertOfferPrice(
       price,
       currencies,
       sourceCode,
-      defaultCurrency.code
+      targetCode
     );
-    return formatPrice(converted, defaultCurrency);
+    return formatPrice(converted, targetCurrency);
   };
 
   const inCart = cartItems.some((item) => item.offer?.id === offer.id);

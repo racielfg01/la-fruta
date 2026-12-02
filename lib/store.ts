@@ -67,6 +67,11 @@ export interface CartOffer {
   endDate: string;
   /** Precio final por unidad en CUP. */
   price: number;
+  /**
+   * Si la oferta es solo USD. Ausente en carritos guardados antes de la
+   * migración: se trata como `true` para no mostrar CUP en el checkout.
+   */
+  usdOnly?: boolean;
 }
 
 export interface DeliveryLocation {
@@ -95,12 +100,22 @@ export function availableStock(
   return 0;
 }
 
+
+function computeUsdOnly(items: CartItem[]): { hasUsdOnlyOffer: boolean; usdOnlyOffer: CartOffer | null } {
+  // Ausente/undefined en carritos antiguos se trata como true (no mostrar CUP).
+  const usdOnlyOffer = items.find((item) => item.offer && item.offer.usdOnly !== false)?.offer ?? null;
+  return { hasUsdOnlyOffer: !!usdOnlyOffer, usdOnlyOffer };
+}
 interface CartStore {
   items: CartItem[];
   favorites: Product[];
   deliveryLocation: DeliveryLocation | null;
   onboardingComplete: boolean;
   userLocation: UserLocation | null;
+  /** Si alguna línea de oferta en el carrito tiene usdOnly=true. */
+  hasUsdOnlyOffer: boolean;
+  /** La línea de oferta marcada (útil para filtros de checkout). */
+  usdOnlyOffer: CartOffer | null;
   addItem: (product: Product) => void;
   addOfferItem: (offer: PublicOffer) => void;
   removeItem: (productId: string) => void;
@@ -125,6 +140,8 @@ export const useCartStore = create<CartStore>()(
       deliveryLocation: null,
       onboardingComplete: false,
       userLocation: null,
+      hasUsdOnlyOffer: false,
+      usdOnlyOffer: null,
       setOnboardingComplete: (complete) => set({ onboardingComplete: complete }),
       addItem: (product) => {
         const available = availableStock(get().userLocation, product);
@@ -153,13 +170,12 @@ export const useCartStore = create<CartStore>()(
         const existing = items.find((item) => item.product.id === lineId);
         if (existing) {
           if (existing.quantity >= MAX_OFFER_QUANTITY) return;
-          set({
-            items: items.map((item) =>
-              item.product.id === lineId
-                ? { ...item, quantity: item.quantity + 1 }
-                : item
-            ),
-          });
+          const nextItems = items.map((item) =>
+            item.product.id === lineId
+              ? { ...item, quantity: item.quantity + 1 }
+              : item
+          );
+          set({ items: nextItems, ...computeUsdOnly(nextItems) });
           return;
         }
         const synthetic: Product = {
@@ -175,25 +191,26 @@ export const useCartStore = create<CartStore>()(
           inStock: true,
           visible: true,
         };
-        set({
-          items: [
-            ...items,
-            {
-              product: synthetic,
-              quantity: 1,
-              offer: {
-                id: offer.id,
-                type: offer.type,
-                productId: offer.productId,
-                endDate: offer.endDate,
-                price: offer.price,
-              },
+        const nextItems = [
+          ...items,
+          {
+            product: synthetic,
+            quantity: 1,
+            offer: {
+              id: offer.id,
+              type: offer.type,
+              productId: offer.productId,
+              endDate: offer.endDate,
+              price: offer.price,
+              usdOnly: offer.usdOnly,
             },
-          ],
-        });
+          },
+        ];
+        set({ items: nextItems, ...computeUsdOnly(nextItems) });
       },
       removeItem: (productId) => {
-        set({ items: get().items.filter((item) => item.product.id !== productId) });
+        const nextItems = get().items.filter((item) => item.product.id !== productId);
+        set({ items: nextItems, ...computeUsdOnly(nextItems) });
       },
       updateQuantity: (productId, quantity) => {
         if (quantity <= 0) {
@@ -201,23 +218,22 @@ export const useCartStore = create<CartStore>()(
           return;
         }
         const { userLocation } = get();
-        set({
-          items: get()
-            .items.map((item) => {
-              if (item.product.id !== productId) return item;
-              // Las líneas de oferta no dependen del stock del producto
-              // sintético: el tope es MAX_OFFER_QUANTITY.
-              if (item.offer) {
-                return { ...item, quantity: Math.min(quantity, MAX_OFFER_QUANTITY) };
-              }
-              const available = availableStock(userLocation, item.product);
-              if (available <= 0) return null;
-              return { ...item, quantity: Math.min(quantity, available) };
-            })
-            .filter((item): item is CartItem => item !== null),
-        });
+        const nextItems = get()
+          .items.map((item) => {
+            if (item.product.id !== productId) return item;
+            // Las líneas de oferta no dependen del stock del producto
+            // sintético: el tope es MAX_OFFER_QUANTITY.
+            if (item.offer) {
+              return { ...item, quantity: Math.min(quantity, MAX_OFFER_QUANTITY) };
+            }
+            const available = availableStock(userLocation, item.product);
+            if (available <= 0) return null;
+            return { ...item, quantity: Math.min(quantity, available) };
+          })
+          .filter((item): item is CartItem => item !== null);
+        set({ items: nextItems, ...computeUsdOnly(nextItems) });
       },
-      clearCart: () => set({ items: [], deliveryLocation: null }),
+      clearCart: () => set({ items: [], deliveryLocation: null, hasUsdOnlyOffer: false, usdOnlyOffer: null }),
       setDeliveryLocation: (location) => set({ deliveryLocation: location }),
       setUserLocation: (location) => {
         set({ userLocation: location });
@@ -243,6 +259,13 @@ export const useCartStore = create<CartStore>()(
       isFavorite: (productId) => get().favorites.some((item) => item.id === productId),
       getFavorites: () => get().favorites,
     }),
-    { name: "la-fruta-cart" }
+    {
+      name: "la-fruta-cart",
+      merge: (persisted, current) => {
+        const merged = { ...current, ...(persisted as Partial<CartStore>) };
+        const items = Array.isArray(merged.items) ? merged.items : [];
+        return { ...merged, ...computeUsdOnly(items as CartItem[]) };
+      },
+    }
   )
 );

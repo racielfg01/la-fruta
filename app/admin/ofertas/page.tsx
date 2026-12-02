@@ -79,6 +79,7 @@ interface OfferForm {
   description: string;
   price: string;
   currencyCode: string;
+  usdOnly?: boolean; // Solo USD: la oferta se muestra en USD y bloquea CUP en checkout
   type: OfferType;
   productId: string;
   image: string;
@@ -92,6 +93,7 @@ const emptyForm: OfferForm = {
   description: "",
   price: "",
   currencyCode: "CUP",
+  usdOnly: true, // Nueva ofertas nace activado por defecto
   type: "combo",
   productId: "",
   image: "",
@@ -178,6 +180,7 @@ export default function OffersAdminPage() {
       description: offer.description,
       price: offer.price.toString(),
       currencyCode: offer.currencyCode || "CUP",
+      usdOnly: offer.usdOnly ?? true,
       type: offer.type,
       productId: offer.product_id,
       image: offer.image,
@@ -216,6 +219,7 @@ export default function OffersAdminPage() {
         description: form.description.trim(),
         price: Number(form.price),
         currencyCode: form.currencyCode,
+        usdOnly: form.usdOnly,
         type: form.type,
         // Combo: sin producto subyacente.
         productId: form.type === "product" ? form.productId : "",
@@ -569,6 +573,7 @@ export default function OffersAdminPage() {
                   <TableHead className="text-right">Precio (CUP)</TableHead>
                   <TableHead>Vence</TableHead>
                   <TableHead className="text-center">Activa</TableHead>
+                  <TableHead className="text-center">USD</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
@@ -635,6 +640,11 @@ export default function OffersAdminPage() {
                           onCheckedChange={(v) => toggleActive(offer, v)}
                         />
                       </TableCell>
+                      <TableCell className="text-center">
+                        {offer.usdOnly && (
+                          <Badge variant="secondary" className="text-xs">USD</Badge>
+                        )}
+                      </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
                           <Button variant="ghost" size="icon" onClick={() => openEdit(offer)}>
@@ -658,7 +668,7 @@ export default function OffersAdminPage() {
                 })}
                 {filteredOffers.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
+                    <TableCell colSpan={9} className="py-8 text-center text-muted-foreground">
                       {offers.length === 0
                         ? "No hay ofertas. Crea la primera para destacarla en la portada."
                         : `No hay ofertas que coincidan con «${search}». Prueba con otro nombre.`}
@@ -844,6 +854,19 @@ export default function OffersAdminPage() {
               <Switch
                 checked={form.active}
                 onCheckedChange={(v) => setForm({ ...form, active: v })}
+              />
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border p-3">
+              <div>
+                <p className="text-sm font-medium">Solo USD</p>
+                <p className="text-xs text-muted-foreground">
+                  La oferta solo acepta pagos en USD.
+                </p>
+              </div>
+              <Switch
+                checked={form.usdOnly}
+                onCheckedChange={(v) => setForm({ ...form, usdOnly: v })}
               />
             </div>
 

@@ -13,6 +13,7 @@ function oferta(over: Partial<PublicOffer> = {}): PublicOffer {
     image: "",
     endDate: "2026-12-31T23:59:59.000Z",
     active: true,
+    usdOnly: false,
     ...over,
   };
 }

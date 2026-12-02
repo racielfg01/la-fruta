@@ -187,7 +187,7 @@ function SavedChip({
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { items, clearCart, setDeliveryLocation, userLocation } =
+  const { items, clearCart, setDeliveryLocation, userLocation, hasUsdOnlyOffer } =
     useCartStore();
   const {
     user,
@@ -243,8 +243,10 @@ export default function CheckoutPage() {
       buildPaymentOptions({
         methods: paymentMethods,
         activeCurrencyCodes: currencies.map((c) => c.code),
+        // Si alguna oferta del carrito es solo USD, solo se pueden pagar en USD.
+        allowedCurrencyCodes: hasUsdOnlyOffer ? ["USD"] : undefined,
       }),
-    [paymentMethods, currencies],
+    [paymentMethods, currencies, hasUsdOnlyOffer],
   );
   const selectedOption = paymentOptions.find(
     (o) => o.id === selectedMethodId,

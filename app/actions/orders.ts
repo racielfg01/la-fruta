@@ -170,6 +170,24 @@ export async function createOrderAction(
       if (!zone) {
         return { success: false, error: 'Zona de envío inválida.' };
       }
+      
+      // Validación de ofertas solo USD
+      const offerIds = orderData.items
+        .map((it) => it.offerId)
+        .filter(Boolean) as string[];
+      let hasUsdOnlyOffer = false;
+      for (const id of offerIds) {
+        const offer = await pb.collection('offers').getOne(id).catch(() => null);
+        // Ausente (ofertas antiguas antes del campo) se trata como true.
+        if (offer && (offer as any).usd_only !== false) {
+          hasUsdOnlyOffer = true;
+          break;
+        }
+      }
+      if (hasUsdOnlyOffer && String(orderData.currencyCode || '').toUpperCase() !== 'USD') {
+        return { success: false, error: 'Ofertas marcadas como solo USD requieren pago en USD.' };
+      }
+      
       const deliveryFee = Math.max(0, Number(zone.price) || 0);
 
       // El método de pago pudo desactivarse, cambiar de moneda o agotar su

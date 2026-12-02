@@ -22,6 +22,8 @@ export interface AdminOffer {
   /** Notas internas: nunca se envían a la portada. */
   notes: string;
   active: boolean;
+  /** Si la oferta solo acepta USD: se muestra en USD y CUP queda fuera del carrito. */
+  usdOnly: boolean;
   created_at?: string;
   updated_at?: string;
 }
@@ -39,6 +41,8 @@ export interface PublicOffer {
   image: string;
   endDate: string;
   active: boolean;
+  /** Si la oferta solo acepta USD (true = oferta marcada). */
+  usdOnly: boolean;
 }
 
 /** Datos que recibe el server action para crear/editar una oferta. */
@@ -54,6 +58,8 @@ export interface OfferInput {
   endDate: string;
   notes?: string;
   active: boolean;
+  /** Solo USD: la oferta se muestra en USD y bloquea CUP en checkout. */
+  usdOnly?: boolean;
 }
 
 /** Normaliza un registro crudo de PocketBase a AdminOffer. */
@@ -70,6 +76,7 @@ export function toAdminOffer(rec: Record<string, any>): AdminOffer {
     end_date: rec.end_date ?? "",
     notes: String(rec.notes ?? ""),
     active: rec.active !== false,
+    usdOnly: rec.usd_only !== false, // Ausente = true (ofertas antiguas), false = oferta normal.
     created_at: rec.created_at ?? undefined,
     updated_at: rec.updated_at ?? undefined,
   };
@@ -162,6 +169,7 @@ export function toPublicOffer(o: AdminOffer): PublicOffer {
     image: o.image,
     endDate: o.end_date,
     active: o.active !== false,
+    usdOnly: o.usdOnly,
   };
 }
 

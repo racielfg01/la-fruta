@@ -41,8 +41,13 @@ export interface PaymentOption {
 export function buildPaymentOptions(input: {
   methods: PaymentMethodOption[];
   activeCurrencyCodes: string[];
+  /** Si se indica, solo se muestran tiles de estas monedas. Las demás se omiten. */
+  allowedCurrencyCodes?: string[];
 }): PaymentOption[] {
   const activeCurrencies = new Set(input.activeCurrencyCodes);
+  const allowedCurrencies = input.allowedCurrencyCodes
+    ? new Set(input.allowedCurrencyCodes.map((c) => c.toUpperCase()))
+    : null;
 
   return [...input.methods]
     .filter((m) => m.active)
@@ -51,6 +56,10 @@ export function buildPaymentOptions(input: {
       const currencyCode = method.currency;
       // Sin moneda activa no hay tasa con la que cobrar: el tile no se muestra.
       if (!activeCurrencies.has(currencyCode)) return [];
+
+      // Si hay monedas permitidas (ofertas solo USD), solo se muestran las de esas monedas.
+      if (allowedCurrencies !== null && !allowedCurrencies.has(currencyCode.toUpperCase()))
+        return [];
 
       if (method.type === "cash") {
         if (!isCashSupported(currencyCode)) return [];

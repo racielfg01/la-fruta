@@ -147,6 +147,7 @@ describe("vencimiento opcional", () => {
     productId: "",
     image: "",
     active: true,
+  usdOnly: true,
   };
 
   test("una fecha vacía no se convierte en un vencimiento inmediato", () => {
@@ -174,6 +175,7 @@ describe("notas solo de administrador", () => {
     image: "",
     end_date: "",
     active: true,
+    usdOnly: true,
     notes: "Recordatorio interno del equipo",
   };
 
@@ -199,6 +201,7 @@ describe("toPublicOffer", () => {
       end_date: "2026-11-11T00:00:00Z",
       notes: "Nota interna",
       active: true,
+      usdOnly: false,
     } as const;
     const p = toPublicOffer(o);
     expect(p).toEqual({
@@ -206,11 +209,13 @@ describe("toPublicOffer", () => {
       name: "Combo",
       description: "Desc",
       price: 1000,
+      currencyCode: undefined,
       type: "combo",
       productId: "p1",
       image: "img.jpg",
       endDate: "2026-11-11T00:00:00Z",
       active: true,
+      usdOnly: false,
     });
   });
 });

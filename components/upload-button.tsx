@@ -25,12 +25,17 @@ export function ImageUpload({
     <UploadButton<OurFileRouter, Endpoint>
       endpoint={endpoint}
       headers={token ? { Authorization: `Bearer ${token}` } : undefined}
+      disabled={disabled}
       onClientUploadComplete={(res) => {
-        if (res?.[0]) onUploadComplete(res[0].url);
+        const file = res?.[0];
+        const url = file?.ufsUrl || file?.url;
+        if (url) onUploadComplete(url);
       }}
-      onUploadError={onUploadError || (() => {})}
-      className="ut-button:bg-primary ut-button:text-primary-foreground ut-button:h-10 ut-button:px-4 ut-button:rounded-md ut-button:text-sm ut-button:font-medium ut-button:hover:bg-primary/90 ut-allowed-content:text-muted-foreground ut-allowed-content:text-xs ut-label:text-muted-foreground"
-      {...(disabled ? { "data-disabled": true } : {})}
+      onUploadError={(error) => {
+        console.error("[ImageUpload]", error);
+        onUploadError?.(error);
+      }}
+      className="ut-button:bg-primary ut-button:text-primary-foreground ut-button:h-10 ut-button:px-4 ut-button:rounded-md ut-button:text-sm ut-button:font-medium ut-button:hover:bg-primary/90 ut-allowed-content:text-muted-foreground ut-allowed-content:text-xs ut-label:text-muted-foreground ut-button:ut-uploading:bg-primary/70"
     />
   );
 }

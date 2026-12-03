@@ -15,8 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { useCartStore } from "@/lib/store";
 import { useCurrency } from "@/lib/currency";
-import { countdownParts, type PublicOffer } from "@/lib/offers";
-import { isOfferExpired } from "@/lib/offers-view";
+import { countdownParts, isOfferActive, type PublicOffer } from "@/lib/offers";
 import { convertOfferPrice, offerCurrencyCode } from "@/lib/offer-currency";
 import { cn } from "@/lib/utils";
 
@@ -113,10 +112,19 @@ export const OfferCard = memo(function OfferCard({
   };
 
   const inCart = cartItems.some((item) => item.offer?.id === offer.id);
-  const [expired, setExpired] = useState(() => isOfferExpired(offer, Date.now()));
+  const [expired, setExpired] = useState(
+    () =>
+      !isOfferActive(
+        { active: offer.active, end_date: offer.endDate },
+        Date.now()
+      )
+  );
   useEffect(() => {
     const check = () => {
-      const next = isOfferExpired(offer, Date.now());
+      const next = !isOfferActive(
+        { active: offer.active, end_date: offer.endDate },
+        Date.now()
+      );
       setExpired((prev) => (prev === next ? prev : next));
     };
     check();
@@ -131,7 +139,11 @@ export const OfferCard = memo(function OfferCard({
       alt={offer.name}
       fill
       className="object-contain p-1 transition-transform duration-500 group-hover:scale-[1.03]"
-      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+      sizes={
+        isList
+          ? "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          : "(max-width: 640px) 85vw, (max-width: 1024px) 50vw, 33vw"
+      }
     />
   ) : (
     <div className="flex h-full items-center justify-center">
@@ -141,7 +153,14 @@ export const OfferCard = memo(function OfferCard({
 
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-xl border bg-card">
-      <div className="relative aspect-[4/5] sm:aspect-[16/9] overflow-hidden bg-muted">
+      <div
+        className={cn(
+          "relative overflow-hidden bg-muted",
+          isList
+            ? "aspect-[4/5] sm:aspect-[16/9]"
+            : "aspect-[4/3] sm:aspect-[21/9]"
+        )}
+      >
         <Dialog>
           <DialogTrigger asChild>
             <button

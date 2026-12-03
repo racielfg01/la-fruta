@@ -10,6 +10,7 @@
 
 | Ficha | Qué cubre |
 | --- | --- |
+| [marketing-arranque-30-dias.md](ftd/marketing-arranque-30-dias.md) | Plan de 30 días para conseguir primeros compradores y puestos aliados |
 | [proveedores.md](ftd/proveedores.md) | Proveedores y compras: esquema PB, precios derivados y stock al general |
 | [historias-portada.md](ftd/historias-portada.md) | Historias en portada: tira, visor, CTA y reacciones por usuario |
 | [sesion-pedidos-indisponible.md](ftd/sesion-pedidos-indisponible.md) | Error de sesión al cargar pedidos sin cerrar la sesión |

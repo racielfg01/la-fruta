@@ -18,7 +18,13 @@ export async function getPublicOffers(): Promise<
 > {
   try {
     const pb = getPB();
-    const list = await getAllRecords(pb, "offers", { sort: "-created" });
+    // Traemos solo campos públicos necesarios. El filtro de vigencia se
+    // confirma en JS porque end_date puede venir en formatos heterogéneos.
+    const list = await getAllRecords(pb, "offers", {
+      filter: "active = true",
+      sort: "-created",
+      fields: "id,name,description,price,currencyCode,type,product_id,image,end_date,active,usd_only",
+    });
     const data = list
       .map((r) => toAdminOffer(r as Record<string, any>))
       // Ojo: `filter(isOfferActive)` pasaría el ÍNDICE del array como `now`

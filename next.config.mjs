@@ -21,6 +21,7 @@ const nextConfig = {
       { protocol: "https", hostname: "utfs.io" },
       { protocol: "https", hostname: "*.ufs.sh" },
       { protocol: "https", hostname: "images.unsplash.com" },
+      { protocol: "https", hostname: "*.pockethost.io" },
     ],
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 2678400,

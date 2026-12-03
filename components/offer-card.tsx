@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+import { memo, useEffect, useState } from "react";
 import { BadgePercent, Check, Plus, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,18 +20,23 @@ import { isOfferExpired } from "@/lib/offers-view";
 import { convertOfferPrice, offerCurrencyCode } from "@/lib/offer-currency";
 import { cn } from "@/lib/utils";
 
+function useNow(tickMs: number | null) {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    if (tickMs === null) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), tickMs);
+    return () => clearInterval(id);
+  }, [tickMs]);
+  return now;
+}
+
 /**
- * Contador descendente hasta el vencimiento: días, horas, minutos y segundos.
- * Antes de hidratar (now null) muestra «…» para no destellar fechas en el
- * HTML estático; si la oferta no tiene fecha utilizable, «Sin límite».
+ * Contador descendente hasta el vencimiento. Se actualiza por sí mismo cada
+ * segundo para no forzar re-render de la tarjeta completa.
  */
-export function OfferCountdown({
-  endDate,
-  now,
-}: {
-  endDate: string;
-  now: number | null;
-}) {
+export function OfferCountdown({ endDate }: { endDate: string }) {
+  const now = useNow(1000);
   const parts = now !== null ? countdownParts(endDate, now) : null;
 
   return (
@@ -69,19 +76,16 @@ export function OfferCountdown({
  * Tarjeta de oferta, compartida por el carrusel de la portada y el listado de
  * `/ofertas`.
  *
- * El precio de la oferta es FINAL: se muestra tal cual (convertido a la
- * moneda elegida) sin margen de ganancia.
- *
- * Al pulsar la imagen se abre el detalle con la descripción entera, el
- * precio, el contador y el botón de agregar.
+ * Memoizada: el contador vive en OfferCountdown y el estado de expiración solo
+ * provoca re-render cuando cambia, evitando ticks por segundo en toda la grilla.
  */
-export function OfferCard({
+export const OfferCard = memo(function OfferCard({
   offer,
-  now,
   variant = "carousel",
 }: {
   offer: PublicOffer;
-  now: number | null;
+  /** @deprecated El contador y la expiración se manejan internamente. */
+  now?: number | null;
   variant?: "carousel" | "list";
 }) {
   const addOfferItem = useCartStore((state) => state.addOfferItem);
@@ -109,14 +113,25 @@ export function OfferCard({
   };
 
   const inCart = cartItems.some((item) => item.offer?.id === offer.id);
-  const expired = isOfferExpired(offer, now);
+  const [expired, setExpired] = useState(() => isOfferExpired(offer, Date.now()));
+  useEffect(() => {
+    const check = () => {
+      const next = isOfferExpired(offer, Date.now());
+      setExpired((prev) => (prev === next ? prev : next));
+    };
+    check();
+    const id = setInterval(check, 1000);
+    return () => clearInterval(id);
+  }, [offer.active, offer.endDate]);
   const isList = variant === "list";
 
   const image = offer.image ? (
-    <img
+    <Image
       src={offer.image}
       alt={offer.name}
-      className="h-full w-full object-contain p-1 transition-transform duration-500 group-hover:scale-[1.03]"
+      fill
+      className="object-contain p-1 transition-transform duration-500 group-hover:scale-[1.03]"
+      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
     />
   ) : (
     <div className="flex h-full items-center justify-center">
@@ -142,10 +157,12 @@ export function OfferCard({
             <DialogHeader>
               <div className="relative aspect-[16/9] overflow-hidden rounded-lg bg-muted">
                 {offer.image ? (
-                  <img
+                  <Image
                     src={offer.image}
                     alt={offer.name}
-                    className="h-full w-full object-contain p-1"
+                    fill
+                    className="object-contain p-1"
+                    sizes="(max-width: 640px) calc(100vw - 3rem), 32rem"
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center">
@@ -169,7 +186,7 @@ export function OfferCard({
               <span className="text-2xl font-bold text-primary">
                 {formatOfferPrice(offer.price)}
               </span>
-              <OfferCountdown endDate={offer.endDate} now={now} />
+              <OfferCountdown endDate={offer.endDate} />
             </div>
 
             <Button
@@ -206,12 +223,7 @@ export function OfferCard({
         >
           {offer.name}
         </h3>
-        <p
-          className={cn(
-            "whitespace-pre-line text-xs text-muted-foreground",
-            !isList && "line-clamp-2"
-          )}
-        >
+        <p className="line-clamp-2 whitespace-pre-line text-xs text-muted-foreground">
           {offer.description}
         </p>
 
@@ -220,7 +232,7 @@ export function OfferCard({
             <span className="text-lg font-bold text-primary">
               {formatOfferPrice(offer.price)}
             </span>
-            <OfferCountdown endDate={offer.endDate} now={now} />
+            <OfferCountdown endDate={offer.endDate} />
           </div>
 
           <Button
@@ -242,4 +254,4 @@ export function OfferCard({
       </div>
     </div>
   );
-}
+});

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { Header } from "@/components/header";
 import { SiteFooter } from "@/components/site-footer";
 import { OffersList } from "@/components/offers-list";
@@ -24,8 +26,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * Listado público de todas las ofertas vigentes. Es el destino del «Ver más»
- * de cada tarjeta de la portada: aquí la descripción se lee entera.
+ * Listado público de todas las ofertas vigentes. El detalle completo de cada
+ * oferta se abre desde la tarjeta.
  */
 export default async function OffersPage() {
   const result = await getPublicOffers();
@@ -37,6 +39,13 @@ export default async function OffersPage() {
       <main className="min-h-screen bg-background pb-24 md:pb-8">
         <div className="container mx-auto px-4 py-8 sm:px-6 lg:px-8">
           <div className="mb-6">
+            <Link
+              href="/"
+              className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Volver al inicio
+            </Link>
             <h1 className="font-[family-name:var(--font-playfair)] text-2xl font-bold text-foreground sm:text-3xl">
               Ofertas
             </h1>

@@ -2,9 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BadgePercent, ChevronLeft, ChevronRight } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ArrowRight, BadgePercent } from "lucide-react";
 import {
   Carousel,
   CarouselContent,
@@ -30,14 +28,14 @@ export function OffersSection({ offers }: { offers: PublicOffer[] }) {
   // Si se puede desplazar. Se guarda en estado (como hace el propio
   // carrusel) porque leer `api.canScrollNext()` al pintar deja la flecha
   // desfasada: solo se recalcularía al volver a pintar.
-  const [canPrev, setCanPrev] = useState(false);
-  const [canNext, setCanNext] = useState(false);
 
-  // El contador vive solo en el cliente: el HTML inicial no destella fechas.
-  // Tick de un segundo para que los segundos del contador corran de verdad.
+
+  // Tick liviano para ocultar ofertas vencidas con la página abierta.
+  // El contador de segundos vive dentro de OfferCard para no re-renderizar
+  // toda la sección cada segundo.
   useEffect(() => {
     setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 1000);
+    const id = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(id);
   }, []);
 
@@ -45,8 +43,6 @@ export function OffersSection({ offers }: { offers: PublicOffer[] }) {
     if (!api) return;
     const onSelect = () => {
       setCurrent(api.selectedScrollSnap());
-      setCanPrev(api.canScrollPrev());
-      setCanNext(api.canScrollNext());
     };
     api.on("select", onSelect);
     // 'reInit' salta cuando cambia el número de diapositivas (una oferta
@@ -127,7 +123,7 @@ export function OffersSection({ offers }: { offers: PublicOffer[] }) {
                 className="pl-4 basis-[85%] sm:basis-1/2 lg:basis-1/3"
                 aria-label={offer.name}
               >
-                <OfferCard offer={offer} now={now} />
+                <OfferCard offer={offer} />
               </CarouselItem>
             ))}
           </CarouselContent>

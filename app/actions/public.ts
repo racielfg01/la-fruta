@@ -152,6 +152,7 @@ export async function getPublicBanners(): Promise<PublicBanner[]> {
     const rows = await getAllRecords(pb, 'banners', {
       filter: 'active = true',
       sort: 'sort,created',
+      fields: 'id,title,subtitle,image,link_type,product_id,url',
     });
     return rows.map((b: any) => ({
       id: b.id,

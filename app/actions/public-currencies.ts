@@ -25,6 +25,7 @@ export async function getPublicCurrencies() {
     const currencies = await withTimeout(getAllRecords(pb, 'currencies', {
       filter: 'is_active = true',
       sort: '-is_default,code',
+      fields: 'id,code,name,symbol,exchange_rate,is_default',
     }), 10000);
     if (currencies.length === 0) {
       return [{

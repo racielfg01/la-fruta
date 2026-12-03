@@ -43,7 +43,11 @@ import { WHATSAPP_DISPLAY } from "@/lib/seo";
 import type { PublicOffer } from "@/lib/offers";
 import type { PublicStory } from "@/lib/stories";
 import { categoryIcon } from "@/lib/category-icons";
-import { OffersSection } from "@/components/offers-section";
+import dynamic from "next/dynamic";
+
+const OffersSection = dynamic(() => import("@/components/offers-section").then(m => m.OffersSection), {
+  loading: () => <div className="border-t bg-muted/30 py-8"><div className="container mx-auto px-4 sm:px-6 lg:px-8"><div className="h-8 w-40 rounded bg-muted animate-pulse mb-4" /><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"><div className="h-72 rounded-xl bg-muted animate-pulse" /><div className="hidden h-72 rounded-xl bg-muted animate-pulse sm:block" /><div className="hidden h-72 rounded-xl bg-muted animate-pulse lg:block" /></div></div></div>,
+});
 import {
   Search,
   SlidersHorizontal,
@@ -69,7 +73,10 @@ import { getPublicBanners } from "@/app/actions/public";
 import { getPublicOffers } from "@/app/actions/public-offers";
 import { getPublicStories } from "@/app/actions/public-stories";
 import { BannerCarousel, type Banner } from "@/components/banner-carousel";
-import { HomeStories } from "@/components/home-stories";
+const HomeStories = dynamic(() => import("@/components/home-stories").then(m => m.HomeStories), {
+  ssr: false,
+  loading: () => <div className="container mx-auto px-4 sm:px-6 lg:px-8"><div className="flex gap-4 overflow-hidden py-2">{Array.from({length:6}).map((_,i)=><div key={i} className="h-16 w-16 shrink-0 rounded-full bg-muted animate-pulse" />)}</div></div>,
+});
 import { LocationSelector } from "@/components/location-selector";
 import { SiteFooter } from "@/components/site-footer";
 import { SupportWhatsAppButton } from "@/components/support-whatsapp-button";

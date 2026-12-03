@@ -6,19 +6,22 @@ import { visibleOffers } from "@/lib/offers-view";
 import type { PublicOffer } from "@/lib/offers";
 
 /**
- * Listado completo de ofertas para `/ofertas`: en rejilla, con la
- * descripción entera. Es el destino del enlace «Ver más» de cada tarjeta de
- * la portada.
+ * Listado completo de ofertas para `/ofertas`. Las tarjetas muestran un
+ * resumen; el detalle completo se abre desde cada tarjeta.
+ *
+ * El tick de expiración corre aquí (no en cada tarjeta) para ocultar ofertas
+ * vencidas con la página abierta; el contador vive dentro de OfferCard.
  */
 export function OffersList({ offers }: { offers: PublicOffer[] }) {
   const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
     setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 1000);
+    const id = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(id);
   }, []);
 
+  // Sin hora (antes de hidratar) mostramos las activas; con hora, solo vigentes.
   const visible = visibleOffers(offers, now);
 
   if (visible.length === 0) {
@@ -32,7 +35,7 @@ export function OffersList({ offers }: { offers: PublicOffer[] }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
       {visible.map((offer) => (
-        <OfferCard key={offer.id} offer={offer} now={now} variant="list" />
+        <OfferCard key={offer.id} offer={offer} variant="list" />
       ))}
     </div>
   );

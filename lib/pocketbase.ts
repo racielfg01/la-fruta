@@ -26,7 +26,7 @@ export function buildOrFilter(
 export async function getAllRecords<T = Record<string, any>>(
   pb: PocketBase,
   collectionName: string,
-  options: { sort?: string; filter?: string; expand?: string; batch?: number } = {}
+  options: { sort?: string; filter?: string; expand?: string; fields?: string; batch?: number } = {}
 ): Promise<T[]> {
   const batchSize = options.batch || 500
   const result: T[] = []
@@ -37,6 +37,7 @@ export async function getAllRecords<T = Record<string, any>>(
       sort: options.sort,
       filter: options.filter,
       expand: options.expand,
+      fields: options.fields,
     })
     result.push(...records.items)
     if (records.items.length < batchSize) break

@@ -82,6 +82,7 @@ export async function getPublicProducts() {
           filter: 'is_visible = true',
           sort: 'name',
           expand: 'category',
+          fields: 'id,name,description,price,unit,image,category,origin,stock,in_stock,is_visible,available_municipalities,product_locations,price_margin,expand.category.name',
         })
       );
     } catch {
@@ -89,13 +90,14 @@ export async function getPublicProducts() {
         getAllRecords(pb, 'products', {
           sort: 'name',
           expand: 'category',
+          fields: 'id,name,description,price,unit,image,category,origin,stock,in_stock,is_visible,available_municipalities,product_locations,price_margin,expand.category.name',
         })
       );
       // El fallback (sin filtro server-side) no debe exponer productos ocultos.
       products = products.filter((p: any) => p.is_visible !== false);
     }
     const categories = await loadWithRetry(() =>
-      getAllRecords(pb, 'categories', { sort: 'name' })
+      getAllRecords(pb, 'categories', { sort: 'name', fields: 'id,name,icon' })
     );
     const categoryIcons: Record<string, string> = {};
     for (const category of categories) {

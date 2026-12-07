@@ -26,9 +26,12 @@ mensaje que se repite en todos los canales.
 
 ## Datos reales de la tienda
 
-Productos que ya estan cargados en la app. Precios tal como aparecen; confirma
-la moneda que muestra la tienda (CUP o USD) y publica siempre la misma. No
-mezcles monedas en un mismo post.
+Productos que ya estan cargados en la app. Precios tal como aparecen.
+
+La tienda tiene dos monedas y las dos usan el simbolo "$": Moneda Nacional
+(CUP) y Dolar (USD, la predeterminada). Por eso un post que diga solo "$25" es
+ambiguo. En cada publicacion escribe la moneda explicita: "25 USD" o "25 CUP".
+No mezcles monedas en un mismo post ni en una misma cesta.
 
 | Producto | Precio | Unidad |
 | --- | --- | --- |

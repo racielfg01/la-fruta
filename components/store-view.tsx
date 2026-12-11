@@ -1274,7 +1274,7 @@ function MasonryCard({
       onMouseEnter={() => onHover(product.id)}
       onMouseLeave={() => onHover(null)}
     >
-      <Link href={`/product/${product.id}`} className="block">
+      <Link href={`/product/${product.id}`} className="block" aria-label={`Ver ${product.name}`}>
         <div className={`relative ${imageHeight} overflow-hidden bg-muted`}>
           <Image
             src={optimizedImageUrl(product.image || '/placeholder.svg', 640)}
@@ -1312,10 +1312,10 @@ function MasonryCard({
               e.stopPropagation();
               useCartStore.getState().toggleFavorite(product);
             }}
-            className={`absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow-sm backdrop-blur transition-all duration-200 active:scale-95 sm:h-8 sm:w-8 ${
+            className={`absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 shadow-sm backdrop-blur transition-all duration-200 active:scale-95 focus-visible:opacity-100 focus-visible:translate-x-0 sm:h-9 sm:w-9 ${
               isFavorite
                 ? "text-rose-500"
-                : "text-foreground/70 sm:opacity-0 sm:group-hover:opacity-100 sm:translate-x-1 sm:group-hover:translate-x-0"
+                : "text-foreground/70 sm:opacity-0 sm:translate-x-1 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 sm:group-focus-within:translate-x-0"
             }`}
           >
             <Heart className={`h-4 w-4 ${isFavorite ? "fill-current" : ""}`} />
@@ -1333,20 +1333,20 @@ function MasonryCard({
       </Link>
 
       <CardContent className="flex flex-col gap-1 px-1.5 pb-1.5 pt-1 sm:gap-1.5 sm:px-2.5 sm:pb-2.5 sm:pt-2">
-        <Link href={`/product/${product.id}`} className="block min-w-0">
+        <Link href={`/product/${product.id}`} tabIndex={-1} aria-hidden="true" className="block min-w-0">
           <h3 className="line-clamp-2 text-[12px] font-semibold leading-[1.15] text-foreground transition-colors hover:text-primary sm:line-clamp-1 sm:text-sm sm:leading-snug">
             {product.name}
           </h3>
         </Link>
 
         <div className="mt-auto flex flex-col gap-1">
-          <div className="min-w-0 flex justify-around gap-2">
-            <span className="whitespace-nowrap text-[15px] font-bold leading-tight tracking-tight text-foreground sm:text-base sm:leading-none">
+          <div className="min-w-0">
+            <p className="whitespace-nowrap text-[15px] font-bold leading-tight tracking-tight text-foreground sm:text-base sm:leading-none">
               {displayPrice}
-            </span>
-            <span className="mt-0.5 text-[10px] leading-none text-muted-foreground">
+            </p>
+            <p className="mt-0.5 text-[10px] leading-none text-muted-foreground">
               {product.unit}
-            </span>
+            </p>
           </div>
 
           <Button
@@ -1371,11 +1371,13 @@ function MasonryCard({
                 <Check className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span>Añadido</span>
               </>
-            ) : (
+            ) : product.inStock ? (
               <>
                 <Plus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span>Agregar</span>
               </>
+            ) : (
+              <span className="text-[11px]">Agotado</span>
             )}
           </Button>
         </div>
@@ -1432,7 +1434,7 @@ function ProductCard({
       onMouseEnter={() => onHover(product.id)}
       onMouseLeave={() => onHover(null)}
     >
-      <Link href={`/product/${product.id}`} className="block">
+      <Link href={`/product/${product.id}`} className="block" aria-label={`Ver ${product.name}`}>
         <div className="relative aspect-[4/3] overflow-hidden bg-muted">
           <Image
             src={optimizedImageUrl(product.image || '/placeholder.svg', 640)}
@@ -1468,10 +1470,10 @@ function ProductCard({
               e.stopPropagation();
               useCartStore.getState().toggleFavorite(product);
             }}
-            className={`absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow-sm backdrop-blur transition-all duration-200 active:scale-95 sm:h-8 sm:w-8 ${
+            className={`absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 shadow-sm backdrop-blur transition-all duration-200 active:scale-95 focus-visible:opacity-100 focus-visible:translate-x-0 sm:h-9 sm:w-9 ${
               isFavorite
                 ? "text-rose-500"
-                : "text-foreground/70 sm:opacity-0 sm:group-hover:opacity-100 sm:translate-x-1 sm:group-hover:translate-x-0"
+                : "text-foreground/70 sm:opacity-0 sm:translate-x-1 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 sm:group-focus-within:translate-x-0"
             }`}
           >
             <Heart className={`h-4 w-4 ${isFavorite ? "fill-current" : ""}`} />
@@ -1489,7 +1491,7 @@ function ProductCard({
       </Link>
 
       <CardContent className="flex flex-col gap-1 px-1.5 pb-1.5 pt-1 sm:gap-1.5 sm:px-2.5 sm:pb-2.5 sm:pt-2">
-        <Link href={`/product/${product.id}`} className="block min-w-0">
+        <Link href={`/product/${product.id}`} tabIndex={-1} aria-hidden="true" className="block min-w-0">
           <h3 className="line-clamp-2 text-[12px] font-semibold leading-[1.15] text-foreground transition-colors hover:text-primary sm:line-clamp-1 sm:text-sm sm:leading-snug">
             {product.name}
           </h3>

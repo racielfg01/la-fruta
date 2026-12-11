@@ -185,6 +185,7 @@ function CarouselPrevious({
   const { orientation, scrollPrev, canScrollPrev } = useCarousel()
   const [mounted, setMounted] = React.useState(false)
   React.useEffect(() => { setMounted(true) }, [])
+  const disabled = mounted ? !canScrollPrev : false
 
   return (
     <Button
@@ -198,7 +199,8 @@ function CarouselPrevious({
           : '-top-12 left-1/2 -translate-x-1/2 rotate-90',
         className,
       )}
-      disabled={!mounted || !canScrollPrev}
+      disabled={disabled}
+      aria-disabled={disabled}
       onClick={scrollPrev}
       {...props}
     >
@@ -217,6 +219,7 @@ function CarouselNext({
   const { orientation, scrollNext, canScrollNext } = useCarousel()
   const [mounted, setMounted] = React.useState(false)
   React.useEffect(() => { setMounted(true) }, [])
+  const disabled = mounted ? !canScrollNext : false
 
   return (
     <Button
@@ -230,7 +233,8 @@ function CarouselNext({
           : '-bottom-12 left-1/2 -translate-x-1/2 rotate-90',
         className,
       )}
-      disabled={!mounted || !canScrollNext}
+      disabled={disabled}
+      aria-disabled={disabled}
       onClick={scrollNext}
       {...props}
     >

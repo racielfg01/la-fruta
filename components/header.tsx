@@ -95,12 +95,12 @@ export function Header() {
             {resolvedTheme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
           </Button>
 
-          <div className="max-[359px]:hidden">
+          <div className="hidden md:block">
             <NotificationBell />
           </div>
 
-          <Link href="/cart">
-            <Button variant="ghost" size="icon" className="relative">
+          <Link href="/cart" className="hidden md:inline-flex">
+            <Button variant="ghost" size="icon" className="relative" data-cart-target="desktop">
               <ShoppingCart className="h-5 w-5" />
               {cartBadge}
               <span className="sr-only">Carrito de compras</span>

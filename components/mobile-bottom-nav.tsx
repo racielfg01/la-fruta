@@ -111,6 +111,7 @@ export function MobileBottomNav({
           </button>
           <Link
             href="/cart"
+            data-cart-target="mobile"
             className={`relative flex flex-col items-center justify-center gap-1 rounded-lg text-xs ${
               isActive("/cart") ? "bg-green-700 text-white" : "text-slate-600"
             }`}

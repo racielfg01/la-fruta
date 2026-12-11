@@ -72,6 +72,7 @@ import { getPublicProducts } from "@/app/actions/public-products";
 import { getPublicBanners } from "@/app/actions/public";
 import { getPublicOffers } from "@/app/actions/public-offers";
 import { getPublicStories } from "@/app/actions/public-stories";
+import { flyToCart } from "@/lib/fly-to-cart";
 import { BannerCarousel, type Banner } from "@/components/banner-carousel";
 const HomeStories = dynamic(() => import("@/components/home-stories").then(m => m.HomeStories), {
   ssr: false,
@@ -184,6 +185,11 @@ export function StoreView({
   const userLocation = useCartStore((state) => state.userLocation);
   const setUserLocation = useCartStore((state) => state.setUserLocation);
   const [locationDialogOpen, setLocationDialogOpen] = useState(false);
+
+  const handleAddToCart = (product: Product, source?: HTMLElement | null) => {
+    addItem(product);
+    flyToCart(source ?? null, optimizedImageUrl(product.image || "/placeholder.svg", 200));
+  };
 
   useEffect(() => {
     if (!locationPromptEnabled) return;
@@ -831,7 +837,7 @@ export function StoreView({
                   <>
                     <MasonryGrid
                       products={paginatedData}
-                      addItem={addItem}
+                      addItem={handleAddToCart}
                       isInCart={isInCart}
                       getCartQuantity={getCartQuantity}
                       hoveredProduct={hoveredProduct}
@@ -853,7 +859,7 @@ export function StoreView({
                         <ProductCard
                           key={product.id}
                           product={product}
-                          addItem={addItem}
+                          addItem={handleAddToCart}
                           isInCart={isInCart(product.id)}
                           cartQuantity={getCartQuantity(product.id)}
                           isHovered={hoveredProduct === product.id}
@@ -1154,7 +1160,7 @@ function MasonryGrid({
   setHoveredProduct,
 }: {
   products: Product[];
-  addItem: (product: Product) => void;
+  addItem: (product: Product, source?: HTMLElement | null) => void;
   isInCart: (id: string) => boolean;
   getCartQuantity: (id: string) => number;
   hoveredProduct: string | null;
@@ -1183,9 +1189,9 @@ function MasonryGrid({
   });
 
   return (
-    <div className="flex gap-3 sm:gap-4">
+    <div className="flex gap-2.5 sm:gap-4">
       {columns.map((columnProducts, columnIndex) => (
-        <div key={columnIndex} className="flex flex-1 flex-col gap-3 sm:gap-4">
+        <div key={columnIndex} className="flex flex-1 flex-col gap-2.5 sm:gap-4">
           {columnProducts.map((product, productIndex) => {
             const heightVariant = (columnIndex + productIndex) % 4;
             return (
@@ -1221,7 +1227,7 @@ function MasonryCard({
   priority = false,
 }: {
   product: Product;
-  addItem: (product: Product) => void;
+  addItem: (product: Product, source?: HTMLElement | null) => void;
   isInCart: boolean;
   cartQuantity: number;
   heightVariant: number;
@@ -1229,13 +1235,14 @@ function MasonryCard({
   onHover: (id: string | null) => void;
   priority?: boolean;
 }) {
-  const mobileHeights = ["h-44", "h-52", "h-48", "h-60"];
+  const mobileHeights = ["h-44", "h-52", "h-48", "h-56"];
   const desktopHeights = ["h-48", "h-60", "h-52", "h-64"];
   const [imageHeight, setImageHeight] = useState(desktopHeights[heightVariant]);
   const { defaultCurrency, currencies, formatPrice, convertPrice } =
     useCurrency();
   const cupCurrency = currencies.find((c) => c.code === "CUP");
   const marginCfg = useMarginConfig(product);
+  const isFavorite = useCartStore((s) => s.favorites.some((f) => f.id === product.id));
 
   useEffect(() => {
     const isMobile = window.innerWidth < 640;
@@ -1245,16 +1252,29 @@ function MasonryCard({
   }, [heightVariant]);
 
   const config = categoryConfig[product.category] || categoryConfig.Fruits;
+  const displayPrice =
+    cupCurrency && defaultCurrency
+      ? formatPrice(
+          defaultCurrency.code === "CUP"
+            ? effectiveCupPrice(product.price, marginCfg)
+            : convertPrice(product.price, cupCurrency, defaultCurrency),
+          defaultCurrency,
+        )
+      : formatPrice(
+          displayProductCupPrice(product.price, marginCfg, defaultCurrency?.code),
+          defaultCurrency,
+        );
 
   return (
     <Card
-      className={`group overflow-hidden border bg-card pt-0 shadow-none transition-all duration-300 ${
-        isHovered ? "shadow-md ring-1 ring-primary/20" : ""
+      data-product-card
+      className={`group overflow-hidden rounded-2xl border border-border/60 bg-card gap-0 py-0 shadow-sm transition-all duration-200 active:scale-[0.99] sm:shadow-none ${
+        isHovered ? "sm:shadow-md sm:ring-1 sm:ring-primary/20" : ""
       }`}
       onMouseEnter={() => onHover(product.id)}
       onMouseLeave={() => onHover(null)}
     >
-      <Link href={`/product/${product.id}`}>
+      <Link href={`/product/${product.id}`} className="block">
         <div className={`relative ${imageHeight} overflow-hidden bg-muted`}>
           <Image
             src={optimizedImageUrl(product.image || '/placeholder.svg', 640)}
@@ -1268,100 +1288,93 @@ function MasonryCard({
           />
 
           {!product.inStock && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-[2px]">
-              <Badge variant="destructive" className="text-sm font-medium">
+            <div className="absolute inset-0 flex items-center justify-center bg-black/55 backdrop-blur-[1px]">
+              <span className="rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-foreground shadow-sm">
                 Agotado
-              </Badge>
+              </span>
             </div>
           )}
 
-          <div className="absolute left-2.5 top-2.5">
-            <Badge
-              className={`${config.bgColor} ${config.color} border-0 shadow-sm text-xs`}
+          <div className="absolute left-2 top-2">
+            <span
+              className={`inline-flex max-w-[calc(100%-0.5rem)] items-center rounded-full px-2 py-0.5 text-[10px] font-medium shadow-sm ${config.bgColor} ${config.color}`}
             >
-              {getCategoryLabel(product.category)}
-            </Badge>
+              <span className="truncate">{getCategoryLabel(product.category)}</span>
+            </span>
           </div>
 
           <button
             type="button"
-            aria-label="Agregar a favoritos"
+            aria-label={isFavorite ? "Quitar de favoritos" : "Agregar a favoritos"}
+            aria-pressed={isFavorite}
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
               useCartStore.getState().toggleFavorite(product);
             }}
-            className={`absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-foreground shadow-md backdrop-blur transition-all duration-300 hover:bg-white hover:text-rose-500 ${
-              isHovered
-                ? "translate-x-0 opacity-100"
-                : "translate-x-3 opacity-0"
+            className={`absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow-sm backdrop-blur transition-all duration-200 active:scale-95 sm:h-8 sm:w-8 ${
+              isFavorite
+                ? "text-rose-500"
+                : "text-foreground/70 sm:opacity-0 sm:group-hover:opacity-100 sm:translate-x-1 sm:group-hover:translate-x-0"
             }`}
           >
-            <Heart className="h-4 w-4" />
+            <Heart className={`h-4 w-4 ${isFavorite ? "fill-current" : ""}`} />
           </button>
 
           {isInCart && (
-            <div className="absolute bottom-2.5 right-2.5">
-              <Badge className="bg-destructive text-destructive-foreground shadow-md">
-                <ShoppingCart className="mr-1 h-3 w-3" />
+            <div className="absolute bottom-2 right-2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white shadow-sm">
+                <ShoppingCart className="h-3 w-3" />
                 {cartQuantity}
-              </Badge>
+              </span>
             </div>
           )}
         </div>
       </Link>
 
-      <CardContent className="px-2 pb-1.5 pt-0.5">
-        <Link href={`/product/${product.id}`}>
-          <h3 className="line-clamp-1 text-sm font-semibold leading-tight text-foreground transition-colors hover:text-primary">
+      <CardContent className="flex flex-col gap-1 px-1.5 pb-1.5 pt-1 sm:gap-1.5 sm:px-2.5 sm:pb-2.5 sm:pt-2">
+        <Link href={`/product/${product.id}`} className="block min-w-0">
+          <h3 className="line-clamp-2 text-[12px] font-semibold leading-[1.15] text-foreground transition-colors hover:text-primary sm:line-clamp-1 sm:text-sm sm:leading-snug">
             {product.name}
           </h3>
         </Link>
 
-        <div className="mt-1.5 flex items-center justify-between gap-1.5">
-          <div className="min-w-0">
-            <span className="text-sm font-semibold text-foreground sm:text-base">
-              {cupCurrency && defaultCurrency
-                ? formatPrice(
-                    defaultCurrency.code === "CUP"
-                      ? effectiveCupPrice(product.price, marginCfg)
-                      : convertPrice(product.price, cupCurrency, defaultCurrency),
-                    defaultCurrency,
-                  )
-                : formatPrice(
-                    displayProductCupPrice(
-                      product.price,
-                      marginCfg,
-                      defaultCurrency?.code,
-                    ),
-                    defaultCurrency,
-                  )}
+        <div className="mt-auto flex flex-col gap-1">
+          <div className="min-w-0 flex justify-around gap-2">
+            <span className="whitespace-nowrap text-[15px] font-bold leading-tight tracking-tight text-foreground sm:text-base sm:leading-none">
+              {displayPrice}
             </span>
-            <span className="ml-1 text-[11px] text-muted-foreground">
-              / {product.unit}
+            <span className="mt-0.5 text-[10px] leading-none text-muted-foreground">
+              {product.unit}
             </span>
-         
           </div>
+
           <Button
             size="sm"
             onClick={(e) => {
               e.preventDefault();
-              addItem(product);
+              if (!product.inStock) return;
+              const card = (e.currentTarget as HTMLElement).closest("[data-product-card]");
+              const img = card?.querySelector("img") as HTMLElement | null;
+              addItem(product, img ?? (e.currentTarget as HTMLElement));
             }}
             disabled={!product.inStock}
-            className={`h-7 shrink-0 gap-1 px-1.5 text-xs transition-colors ${
-              isInCart ? "bg-emerald-600 text-white hover:bg-emerald-700" : ""
+            aria-label={product.inStock ? `Agregar ${product.name} al carrito` : `${product.name} agotado`}
+            className={`h-9 w-full shrink-0 gap-1.5 rounded-lg px-2 text-[12px] font-semibold shadow-none transition-colors active:scale-[0.98] sm:h-8 sm:w-auto sm:self-start sm:rounded-md sm:px-2.5 sm:text-xs ${
+              isInCart
+                ? "bg-emerald-600 text-white hover:bg-emerald-700"
+                : ""
             }`}
           >
             {isInCart ? (
               <>
-                <Check className="h-3 w-3" />
-                <span className="hidden sm:inline">Agregado</span>
+                <Check className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span>Añadido</span>
               </>
             ) : (
               <>
-                <Plus className="h-3 w-3" />
-                <span className="hidden sm:inline">Agregar</span>
+                <Plus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span>Agregar</span>
               </>
             )}
           </Button>
@@ -1384,7 +1397,7 @@ function ProductCard({
   priority = false,
 }: {
   product: Product;
-  addItem: (product: Product) => void;
+  addItem: (product: Product, source?: HTMLElement | null) => void;
   isInCart: boolean;
   cartQuantity: number;
   isHovered: boolean;
@@ -1396,16 +1409,30 @@ function ProductCard({
     useCurrency();
   const cupCurrency = currencies.find((c) => c.code === "CUP");
   const marginCfg = useMarginConfig(product);
+  const isFavorite = useCartStore((s) => s.favorites.some((f) => f.id === product.id));
+  const displayPrice =
+    cupCurrency && defaultCurrency
+      ? formatPrice(
+          defaultCurrency.code === "CUP"
+            ? effectiveCupPrice(product.price, marginCfg)
+            : convertPrice(product.price, cupCurrency, defaultCurrency),
+          defaultCurrency,
+        )
+      : formatPrice(
+          displayProductCupPrice(product.price, marginCfg, defaultCurrency?.code),
+          defaultCurrency,
+        );
 
   return (
     <Card
-      className={`group overflow-hidden border bg-card pt-0 shadow-none transition-all duration-300 ${
-        isHovered ? "shadow-md ring-1 ring-primary/20" : ""
+      data-product-card
+      className={`group overflow-hidden rounded-2xl border border-border/60 bg-card gap-0 py-0 shadow-sm transition-all duration-200 active:scale-[0.99] sm:shadow-none ${
+        isHovered ? "sm:shadow-md sm:ring-1 sm:ring-primary/20" : ""
       }`}
       onMouseEnter={() => onHover(product.id)}
       onMouseLeave={() => onHover(null)}
     >
-      <Link href={`/product/${product.id}`}>
+      <Link href={`/product/${product.id}`} className="block">
         <div className="relative aspect-[4/3] overflow-hidden bg-muted">
           <Image
             src={optimizedImageUrl(product.image || '/placeholder.svg', 640)}
@@ -1419,109 +1446,96 @@ function ProductCard({
           />
 
           {!product.inStock && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-[2px]">
-              <Badge variant="destructive" className="text-sm font-medium">
+            <div className="absolute inset-0 flex items-center justify-center bg-black/55 backdrop-blur-[1px]">
+              <span className="rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-foreground shadow-sm">
                 Agotado
-              </Badge>
+              </span>
             </div>
           )}
 
-          <div className="absolute left-2.5 top-2.5">
-            <Badge
-              className={`${config.bgColor} ${config.color} border-0 shadow-sm text-xs`}
-            >
-              {getCategoryLabel(product.category)}
-            </Badge>
+          <div className="absolute left-2 top-2">
+            <span className={`inline-flex max-w-[calc(100%-0.5rem)] items-center rounded-full px-2 py-0.5 text-[10px] font-medium shadow-sm ${config.bgColor} ${config.color}`}>
+              <span className="truncate">{getCategoryLabel(product.category)}</span>
+            </span>
           </div>
 
           <button
             type="button"
-            aria-label="Agregar a favoritos"
+            aria-label={isFavorite ? "Quitar de favoritos" : "Agregar a favoritos"}
+            aria-pressed={isFavorite}
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
               useCartStore.getState().toggleFavorite(product);
             }}
-            className={`absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-foreground shadow-md backdrop-blur transition-all duration-300 hover:bg-white hover:text-rose-500 ${
-              isHovered
-                ? "translate-x-0 opacity-100"
-                : "translate-x-3 opacity-0"
+            className={`absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow-sm backdrop-blur transition-all duration-200 active:scale-95 sm:h-8 sm:w-8 ${
+              isFavorite
+                ? "text-rose-500"
+                : "text-foreground/70 sm:opacity-0 sm:group-hover:opacity-100 sm:translate-x-1 sm:group-hover:translate-x-0"
             }`}
           >
-            <Heart className="h-4 w-4" />
+            <Heart className={`h-4 w-4 ${isFavorite ? "fill-current" : ""}`} />
           </button>
 
           {isInCart && (
-            <div className="absolute bottom-2.5 right-2.5">
-              <Badge className="bg-destructive text-destructive-foreground shadow-md">
-                <ShoppingCart className="mr-1 h-3 w-3" />
+            <div className="absolute bottom-2 right-2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white shadow-sm">
+                <ShoppingCart className="h-3 w-3" />
                 {cartQuantity}
-              </Badge>
+              </span>
             </div>
           )}
         </div>
       </Link>
 
-      <CardContent className="px-2 pb-1.5 pt-0.5">
-        <Link href={`/product/${product.id}`}>
-          <h3 className="line-clamp-1 text-sm font-semibold leading-tight text-foreground transition-colors hover:text-primary">
+      <CardContent className="flex flex-col gap-1 px-1.5 pb-1.5 pt-1 sm:gap-1.5 sm:px-2.5 sm:pb-2.5 sm:pt-2">
+        <Link href={`/product/${product.id}`} className="block min-w-0">
+          <h3 className="line-clamp-2 text-[12px] font-semibold leading-[1.15] text-foreground transition-colors hover:text-primary sm:line-clamp-1 sm:text-sm sm:leading-snug">
             {product.name}
           </h3>
         </Link>
 
-        <div className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
+        <div className="flex items-center gap-1 text-[10px] leading-none text-muted-foreground">
           <MapPin className="h-2.5 w-2.5 shrink-0" />
           <span className="truncate">{product.origin}</span>
         </div>
 
-        <div className="mt-1.5 flex items-center justify-between gap-1.5">
+        <div className="mt-auto flex flex-col gap-1">
           <div className="min-w-0">
-            <span className="text-sm font-semibold text-foreground sm:text-base">
-              {cupCurrency && defaultCurrency
-                ? formatPrice(
-                    defaultCurrency.code === "CUP"
-                      ? effectiveCupPrice(product.price, marginCfg)
-                      : convertPrice(product.price, cupCurrency, defaultCurrency),
-                    defaultCurrency,
-                  )
-                : formatPrice(
-                    displayProductCupPrice(
-                      product.price,
-                      marginCfg,
-                      defaultCurrency?.code,
-                    ),
-                    defaultCurrency,
-                  )}
-            </span>
-            <span className="ml-1 text-[11px] text-muted-foreground">
-              / {product.unit}
-            </span>
+            <p className="whitespace-nowrap text-[15px] font-bold leading-tight tracking-tight text-foreground sm:text-base sm:leading-none">
+              {displayPrice}
+            </p>
+            <p className="mt-0.5 text-[10px] leading-none text-muted-foreground">
+              {product.unit}
+            </p>
           </div>
           <Button
             size="sm"
             onClick={(e) => {
               e.preventDefault();
               if (!product.inStock) return;
-              addItem(product);
+              const card = (e.currentTarget as HTMLElement).closest("[data-product-card]");
+              const img = card?.querySelector("img") as HTMLElement | null;
+              addItem(product, img ?? (e.currentTarget as HTMLElement));
             }}
             disabled={!product.inStock}
-            aria-disabled={!product.inStock}
-            className={`h-7 shrink-0 gap-1 px-1.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+            aria-label={product.inStock ? `Agregar ${product.name} al carrito` : `${product.name} agotado`}
+            className={`h-9 w-full shrink-0 gap-1.5 rounded-lg px-2 text-[12px] font-semibold shadow-none transition-colors active:scale-[0.98] sm:h-8 sm:w-auto sm:self-start sm:rounded-md sm:px-2.5 sm:text-xs ${
               isInCart ? "bg-emerald-600 text-white hover:bg-emerald-700" : ""
             }`}
           >
             {isInCart ? (
               <>
-                <Check className="h-3 w-3" />
-                <span className="hidden sm:inline">Agregado</span>
+                <Check className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span>Añadido</span>
               </>
             ) : product.inStock ? (
               <>
-                <Plus className="h-3 w-3" />
-                <span className="hidden sm:inline">Agregar</span>
+                <Plus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span>Agregar</span>
               </>
             ) : (
-              <span className="text-[10px] sm:text-xs">Agotado</span>
+              <span className="text-[11px]">Agotado</span>
             )}
           </Button>
         </div>

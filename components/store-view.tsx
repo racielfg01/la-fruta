@@ -1295,9 +1295,9 @@ function MasonryCard({
             </div>
           )}
 
-          <div className="absolute left-2 top-2">
+          <div className="absolute left-2 top-2 right-14 z-[1]">
             <span
-              className={`inline-flex max-w-[calc(100%-0.5rem)] items-center rounded-full px-2 py-0.5 text-[10px] font-medium shadow-sm ${config.bgColor} ${config.color}`}
+              className={`inline-flex max-w-full items-center rounded-full px-2 py-1 text-[10px] font-medium leading-none shadow-sm ${config.bgColor} ${config.color}`}
             >
               <span className="truncate">{getCategoryLabel(product.category)}</span>
             </span>
@@ -1455,8 +1455,10 @@ function ProductCard({
             </div>
           )}
 
-          <div className="absolute left-2 top-2">
-            <span className={`inline-flex max-w-[calc(100%-0.5rem)] items-center rounded-full px-2 py-0.5 text-[10px] font-medium shadow-sm ${config.bgColor} ${config.color}`}>
+          <div className="absolute left-2 top-2 right-14 z-[1]">
+            <span
+              className={`inline-flex max-w-full items-center rounded-full px-2 py-1 text-[10px] font-medium leading-none shadow-sm ${config.bgColor} ${config.color}`}
+            >
               <span className="truncate">{getCategoryLabel(product.category)}</span>
             </span>
           </div>

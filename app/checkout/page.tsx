@@ -1907,6 +1907,18 @@ export default function CheckoutPage() {
                     </span>
                   </div>
                 )}
+                {selectedCurrency?.code === "CUP" && saving.savingCup > 0 && usdCurrency && (
+                  <SavingHint
+                    className="mt-2"
+                    currencyCode="USD"
+                    currencySymbol={usdCurrency.symbol}
+                    amount={usdTotal}
+                    savingCup={saving.savingCup}
+                    savingPct={saving.savingPct}
+                    actionLabel="Ver en USD"
+                    onAction={switchToUsd}
+                  />
+                )}
               </div>
 
               {address && (

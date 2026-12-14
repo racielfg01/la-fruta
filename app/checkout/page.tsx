@@ -28,7 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useCartStore, DeliveryLocation, type CartItem } from "@/lib/store";
-import { displayProductCupPrice } from "@/lib/price-margin";
+import { displayProductCupPrice, effectiveCupPrice, effectiveMargin } from "@/lib/price-margin";
 import { useMarginConfig } from "@/lib/use-price-margin";
 import { useSettingsStore } from "@/lib/settings-store";
 import { buildPaymentOptions, type PaymentOption } from "@/lib/payment-options";
@@ -80,7 +80,6 @@ import {
 import { isValidPhone } from "@/lib/contact-validation";
 import { useCurrencyStore } from "@/lib/currency-store";
 import { chooseCurrency } from "@/lib/currency-selection";
-import { effectiveMargin } from "@/lib/price-margin";
 import { cupSavingForItems } from "@/lib/usd-saving";
 import { planSaveAddress } from "@/lib/saved-addresses";
 import { ProductImage } from "@/components/product-image";
@@ -636,7 +635,20 @@ export default function CheckoutPage() {
     (sum, it) => sum + itemDisplayCup(it) * it.quantity,
     0,
   );
-  const isFreeShipping = freeShippingMin > 0 && subtotalBase >= freeShippingMin;
+  // El umbral de envío gratis está configurado en CUP: comparar en CUP real.
+  const subtotalCupForShipping = items.reduce(
+    (sum, it) =>
+      sum +
+      (it.offer
+        ? it.product.price
+        : effectiveCupPrice(it.product.price, {
+            globalMargin: marginState.globalMargin,
+            productMargin: it.product.priceMargin ?? null,
+          })) *
+        it.quantity,
+    0,
+  );
+  const isFreeShipping = freeShippingMin > 0 && subtotalCupForShipping >= freeShippingMin;
   const deliveryFeeBase = selectedZone ? (isFreeShipping ? 0 : selectedZone.price) : 0;
   const totalBase = subtotalBase + deliveryFeeBase;
 

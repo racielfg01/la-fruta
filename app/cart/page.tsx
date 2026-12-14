@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useCartStore } from "@/lib/store";
 import { useCurrency } from "@/lib/currency";
-import { displayProductCupPrice, effectiveMargin } from "@/lib/price-margin";
+import { displayProductCupPrice, effectiveCupPrice, effectiveMargin } from "@/lib/price-margin";
 import { cupSavingForItems } from "@/lib/usd-saving";
 import { useMarginConfig } from "@/lib/use-price-margin";
 import { useSettingsStore } from "@/lib/settings-store";
@@ -56,7 +56,20 @@ export default function CartPage() {
     (sum, it) => sum + itemUnitCup(it) * it.quantity,
     0
   );
-  const isFreeShipping = freeShippingMin > 0 && subtotal >= freeShippingMin;
+  // El umbral de envío gratis está configurado en CUP: comparar en CUP real.
+  const subtotalCupForShipping = items.reduce(
+    (sum, it) =>
+      sum +
+      (it.offer
+        ? it.product.price
+        : effectiveCupPrice(it.product.price, {
+            globalMargin: marginCfg.globalMargin,
+            productMargin: it.product.priceMargin ?? null,
+          })) *
+        it.quantity,
+    0
+  );
+  const isFreeShipping = freeShippingMin > 0 && subtotalCupForShipping >= freeShippingMin;
   const isCupDisplay = defaultCurrency?.code === "CUP";
 
   // Ahorro por pagar en USD: el margen solo se aplica a las órdenes en CUP.

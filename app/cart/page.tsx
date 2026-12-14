@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useCartStore } from "@/lib/store";
 import { useCurrency } from "@/lib/currency";
+import { useCurrencyStore } from "@/lib/currency-store";
 import { displayProductCupPrice, effectiveCupPrice, effectiveMargin } from "@/lib/price-margin";
 import { cupSavingForItems } from "@/lib/usd-saving";
 import { useMarginConfig } from "@/lib/use-price-margin";
@@ -28,6 +29,7 @@ import Link from "next/link";
 export default function CartPage() {
   const { items, updateQuantity, removeItem } = useCartStore();
   const { currencies, defaultCurrency, formatPrice, convertPrice } = useCurrency();
+  const setCurrency = useCurrencyStore((s) => s.setCurrency);
   const cupCurrency = currencies.find((c) => c.code === "CUP");
   const marginCfg = useMarginConfig();
   const freeShippingMin = useSettingsStore((s) => s.settings.freeShippingMin) || 0;
@@ -320,6 +322,8 @@ export default function CartPage() {
                     amount={usdTotal}
                     savingCup={saving.savingCup}
                     savingPct={saving.savingPct}
+                    actionLabel="Ver en USD"
+                    onAction={() => setCurrency(usdCurrency.id)}
                   />
                 )}
               </div>

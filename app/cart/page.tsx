@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Header } from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,9 +12,12 @@ import { displayProductCupPrice, effectiveCupPrice, effectiveMargin } from "@/li
 import { currencySavingForItems } from "@/lib/usd-saving";
 import { useMarginConfig } from "@/lib/use-price-margin";
 import { useSettingsStore } from "@/lib/settings-store";
-import type { CartItem } from "@/lib/store";
+import type { CartItem, Product } from "@/lib/store";
 import { ProductImage } from "@/components/product-image";
 import SavingHint from "@/components/saving-hint";
+import { decodeSharedCart, encodeSharedCart } from "@/lib/shared-cart";
+import { getPublicProductsByIds, getPublicOffersByIds } from "@/app/actions/public";
+import { toast } from "sonner";
 import {
   Minus,
   Plus,
@@ -23,16 +28,124 @@ import {
   Shield,
   Loader2,
   BadgePercent,
+  Share2,
+  Copy,
 } from "lucide-react";
 import Link from "next/link";
 
 export default function CartPage() {
-  const { items, updateQuantity, removeItem } = useCartStore();
+  const { items, updateQuantity, removeItem, replaceItems } = useCartStore();
   const { currencies, defaultCurrency, formatPrice, convertPrice } = useCurrency();
   const setCurrency = useCurrencyStore((s) => s.setCurrency);
   const cupCurrency = currencies.find((c) => c.code === "CUP");
   const marginCfg = useMarginConfig();
   const freeShippingMin = useSettingsStore((s) => s.settings.freeShippingMin) || 0;
+  const router = useRouter();
+  const [isImportingShared, setIsImportingShared] = useState(false);
+  const sharedHandledRef = useRef(false);
+
+  useEffect(() => {
+    if (sharedHandledRef.current) return;
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("shared");
+    if (!token) return;
+    sharedHandledRef.current = true;
+
+    const entries = decodeSharedCart(token);
+    if (!entries || entries.length === 0) {
+      toast.error("El enlace del carrito no es válido.");
+      router.replace("/cart");
+      return;
+    }
+
+    setIsImportingShared(true);
+    (async () => {
+      try {
+        const productIds = entries.filter((e) => !e.o).map((e) => e.p);
+        const offerIds = entries.filter((e) => e.o).map((e) => e.o as string);
+        const [products, offers] = await Promise.all([
+          getPublicProductsByIds(productIds),
+          getPublicOffersByIds(offerIds),
+        ]);
+        const productMap = new Map(products.map((p) => [p.id, p]));
+        const offerMap = new Map(offers.map((o) => [o.id, o]));
+
+        const next: CartItem[] = [];
+        let skipped = 0;
+        for (const entry of entries) {
+          if (entry.o) {
+            const offer = offerMap.get(entry.o);
+            if (!offer) { skipped++; continue; }
+            const synthetic: Product = {
+              id: `offer_${offer.id}`,
+              name: offer.name,
+              description: offer.description,
+              price: offer.price,
+              unit: "c/u",
+              image: offer.image,
+              category: "Ofertas",
+              origin: "",
+              stock: 0,
+              inStock: true,
+              visible: true,
+            };
+            next.push({
+              product: synthetic,
+              quantity: Math.max(1, Math.min(99, entry.q)),
+              offer: {
+                id: offer.id,
+                type: offer.type,
+                productId: offer.productId,
+                endDate: offer.endDate,
+                price: offer.price,
+                usdOnly: offer.usdOnly,
+              },
+            });
+            continue;
+          }
+
+          const p = productMap.get(entry.p);
+          if (!p || !p.visible || !p.inStock || (Number(p.stock) || 0) <= 0) { skipped++; continue; }
+          const qty = Math.max(1, Math.min(Number(p.stock) || 1, Math.floor(entry.q)));
+          next.push({
+            product: {
+              id: p.id,
+              name: p.name,
+              description: p.description,
+              price: p.price,
+              unit: p.unit,
+              image: p.image,
+              category: p.category,
+              origin: p.origin,
+              stock: p.stock,
+              inStock: p.inStock,
+              visible: p.visible,
+              priceMargin: p.priceMargin ?? null,
+            },
+            quantity: qty,
+          });
+        }
+
+        if (next.length === 0) {
+          toast.error("El carrito compartido no tiene productos disponibles.");
+        } else {
+          replaceItems(next);
+          sessionStorage.setItem('sharedCartToken', token);
+          if (skipped > 0) {
+            toast.success("Carrito compartido cargado. Algunos productos ya no estaban disponibles.");
+          } else {
+            toast.success("Carrito compartido cargado.");
+          }
+        }
+      } catch {
+        toast.error("No se pudo cargar el carrito compartido.");
+      } finally {
+        setIsImportingShared(false);
+        router.replace("/cart");
+      }
+    })();
+  }, [replaceItems, router]);
 
   // Precio CUP por unidad: las líneas de oferta ya traen el precio FINAL
   // (sin margen); al resto se le aplica el margen solo si el display es CUP.
@@ -101,9 +214,54 @@ export default function CartPage() {
       ? convertPrice(saving.totalWithoutMarginCup, cupCurrency, usdCurrency)
       : 0;
 
+  const handleShareCart = async () => {
+    if (items.length === 0) return;
+    const entries = items.map((it) =>
+      it.offer
+        ? { p: it.offer.productId || `offer_${it.offer.id}`, q: it.quantity, o: it.offer.id }
+        : { p: it.product.id, q: it.quantity }
+    );
+    const token = encodeSharedCart(entries);
+    const url = `${window.location.origin}/cart?shared=${token}`;
+    const shareData = {
+      title: "Mi carrito en MercaToma",
+      text: "Mira mi carrito en MercaToma",
+      url,
+    };
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch {
+        // El usuario canceló o no se pudo compartir: usar copia como respaldo.
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Enlace del carrito copiado.");
+    } catch {
+      window.prompt("Copia este enlace para compartir tu carrito:", url);
+    }
+  };
+
   // -------------------------------
-  // Carrito vacío
+  // Cargando carrito compartido / vacío
   // -------------------------------
+  if (isImportingShared) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <main className="container mx-auto max-w-md px-4 py-16">
+          <div className="flex flex-col items-center text-center">
+            <Loader2 className="mb-4 h-8 w-8 animate-spin text-primary" />
+            <h1 className="mb-2 text-xl font-semibold">Cargando carrito compartido...</h1>
+            <p className="text-sm text-muted-foreground">Estamos preparando los productos.</p>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   if (items.length === 0) {
     return (
       <div className="min-h-screen bg-background">
@@ -350,6 +508,16 @@ export default function CartPage() {
                   </Link>
                 </Button>
 
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-2 min-h-[44px] w-full gap-2"
+                  onClick={handleShareCart}
+                >
+                  <Share2 className="h-4 w-4" />
+                  Compartir carrito
+                </Button>
+
                 <Link
                   href="/#products"
                   className="mt-3 block text-center text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
@@ -380,11 +548,16 @@ export default function CartPage() {
               {formatCup(subtotal)}
             </p>
           </div>
-          <Button asChild size="lg" className="min-h-[44px] shrink-0 gap-2">
-            <Link href="/checkout">
-              Proceder al pago <ArrowRight className="h-4 w-4" />
-            </Link>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="outline" size="icon" className="h-11 w-11 shrink-0" onClick={handleShareCart} aria-label="Compartir carrito">
+              <Share2 className="h-4 w-4" />
+            </Button>
+            <Button asChild size="lg" className="min-h-[44px] shrink-0 gap-2">
+              <Link href="/checkout">
+                Proceder al pago <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          </div>
         </div>
       </div>
     </div>

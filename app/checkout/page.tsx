@@ -596,7 +596,9 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (!authLoading) {
       if (!isAuthenticated) {
-        sessionStorage.setItem("redirectAfterLogin", window.location.pathname);
+        const sharedToken = sessionStorage.getItem('sharedCartToken');
+        const redirect = sharedToken ? `/cart?shared=${encodeURIComponent(sharedToken)}` : '/checkout';
+        sessionStorage.setItem("redirectAfterLogin", redirect);
         router.push("/auth/login");
       } else {
         setIsCheckingAuth(false);

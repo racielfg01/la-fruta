@@ -169,3 +169,104 @@ export async function getPublicBanners(): Promise<PublicBanner[]> {
     return [];
   }
 }
+
+// ── Shared cart helpers ──
+
+export interface PublicCartProduct {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  unit: string;
+  image: string;
+  category: string;
+  origin: string;
+  stock: number;
+  inStock: boolean;
+  visible: boolean;
+  priceMargin?: number | null;
+}
+
+/** Productos públicos por id (para reconstruir un carrito compartido). */
+export async function getPublicProductsByIds(ids: string[]): Promise<PublicCartProduct[]> {
+  const clean = Array.from(new Set(ids.filter((id) => typeof id === 'string' && id.trim()))).slice(0, 50);
+  if (clean.length === 0) return [];
+  try {
+    const pb = getPB();
+    const filter = clean.map((id) => `id="${id.replace(/"/g, '')}"`).join(' || ');
+    const rows = await getAllRecords(pb, 'products', {
+      filter: `(${filter}) && visible = true`,
+      fields: 'id,name,description,price,unit,image,category,origin,stock,in_stock,visible,price_margin,expand.category',
+      expand: 'category',
+    });
+    return rows.map((p: any) => ({
+      id: p.id,
+      name: p.name || '',
+      description: p.description || '',
+      price: Number(p.price) || 0,
+      unit: p.unit || 'c/u',
+      image: p.image || '',
+      category: p.expand?.category?.name || p.category || '',
+      origin: p.origin || '',
+      stock: Number(p.stock) || 0,
+      inStock: p.in_stock !== false && (Number(p.stock) || 0) > 0,
+      visible: p.visible !== false,
+      priceMargin: p.price_margin != null && p.price_margin !== '' ? Number(p.price_margin) : null,
+    }));
+  } catch (error) {
+    console.error('Error fetching shared cart products:', error);
+    return [];
+  }
+}
+
+export interface PublicCartOffer {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  currencyCode: string;
+  type: 'product' | 'combo';
+  productId: string;
+  image: string;
+  endDate: string;
+  usdOnly: boolean;
+}
+
+/** Ofertas activas por id (para reconstruir un carrito compartido). */
+export async function getPublicOffersByIds(ids: string[]): Promise<PublicCartOffer[]> {
+  const clean = Array.from(new Set(ids.filter((id) => typeof id === 'string' && id.trim()))).slice(0, 50);
+  if (clean.length === 0) return [];
+  try {
+    const pb = getPB();
+    const filter = clean.map((id) => `id="${id.replace(/"/g, '')}"`).join(' || ');
+    const rows = await getAllRecords(pb, 'offers', {
+      filter: `(${filter}) && active = true`,
+      fields: 'id,name,description,price,type,product_id,image,end_date,active,usd_only',
+    });
+    const now = Date.now();
+    return rows
+      .map((r: any) => ({
+        id: r.id,
+        name: r.name || '',
+        description: r.description || '',
+        price: Number(r.price) || 0,
+        currencyCode: 'CUP',
+        type: (r.type === 'combo' ? 'combo' : 'product') as 'product' | 'combo',
+        productId: r.product_id || '',
+        image: r.image || '',
+        endDate: r.end_date || '',
+        usdOnly: r.usd_only === true,
+        active: r.active !== false,
+      }))
+      .filter((o: any) => {
+        if (!o.active) return false;
+        if (!o.endDate) return true;
+        const tms = new Date(o.endDate).getTime();
+        return Number.isFinite(tms) ? tms > now : true;
+      })
+      .map(({ active: _a, ...o }: any) => o);
+  } catch (error) {
+    console.error('Error fetching shared cart offers:', error);
+    return [];
+  }
+}

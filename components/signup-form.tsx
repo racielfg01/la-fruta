@@ -79,7 +79,10 @@ export default function SignupForm() {
       if (result.success && result.user) {
         setUser(result.user);
         if (result.token) setToken(result.token);
-        router.push('/');
+        const stored = sessionStorage.getItem('redirectAfterLogin') || '/';
+        const next = stored.startsWith('/') && !stored.startsWith('//') ? stored : '/';
+        sessionStorage.removeItem('redirectAfterLogin');
+        router.push(next);
       } else {
         setError(result.error || 'Error en el registro');
       }

@@ -121,6 +121,7 @@ interface CartStore {
   removeItem: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
+  replaceItems: (items: CartItem[]) => void;
   setDeliveryLocation: (location: DeliveryLocation | null) => void;
   setOnboardingComplete: (complete: boolean) => void;
   setUserLocation: (location: UserLocation | null) => void;
@@ -234,6 +235,7 @@ export const useCartStore = create<CartStore>()(
         set({ items: nextItems, ...computeUsdOnly(nextItems) });
       },
       clearCart: () => set({ items: [], deliveryLocation: null, hasUsdOnlyOffer: false, usdOnlyOffer: null }),
+      replaceItems: (items) => set({ items, ...computeUsdOnly(items) }),
       setDeliveryLocation: (location) => set({ deliveryLocation: location }),
       setUserLocation: (location) => {
         set({ userLocation: location });

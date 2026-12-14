@@ -1,9 +1,12 @@
 /**
- * Margen de ganancia sobre precios en CUP.
+ * Margen de ganancia y descuento por moneda sobre precios en CUP.
  *
- * El margen se define en porcentaje (20 = +20%) y se aplica SOLO cuando el
- * cliente ve (o paga) en CUP. USD y las demás monedas muestran el precio base
- * convertido con la tasa de cambio normal, sin margen.
+ * - El margen (%) es la ganancia sobre el precio base. Se aplica siempre para
+ *   obtener el precio en CUP (precio base + margen).
+ * - El descuento (%) es configurable por moneda y se aplica sobre ese precio
+ *   en CUP ya con margen. Por defecto es 0 para todas las monedas.
+ *
+ * Ejemplo: base 1000, margen 20% => 1200 CUP; descuento USD 6% => 1128 CUP.
  */
 
 export interface MarginConfig {
@@ -25,6 +28,12 @@ export function effectiveMargin(cfg: MarginConfig = {}): number {
   return global !== null ? Math.max(0, global) : 0;
 }
 
+export function currencyDiscountPercent(value: number | null | undefined): number {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.min(100, n);
+}
+
 /**
  * Precio CUP con margen aplicado y redondeo a 2 decimales.
  */
@@ -36,27 +45,41 @@ export function effectiveCupPrice(cupBase: number, cfg: MarginConfig = {}): numb
 }
 
 /**
- * Precio que se MUESTRA del producto en CUP base: con margen si la moneda
- * de visualización es CUP, precio base para el resto de las monedas.
+ * Precio CUP final para una moneda: precio con margen menos el descuento de la moneda.
+ */
+export function currencyFinalCupPrice(
+  cupBase: number,
+  cfg: MarginConfig = {},
+  discountPercent: number | null | undefined = 0
+): number {
+  const withMargin = effectiveCupPrice(cupBase, cfg);
+  const discount = currencyDiscountPercent(discountPercent);
+  if (discount === 0) return withMargin;
+  return Math.round(withMargin * (1 - discount / 100) * 100) / 100;
+}
+
+/**
+ * Precio que se MUESTRA del producto en CUP base para la moneda indicada.
+ * Se calcula como precio con margen menos el descuento configurado de esa moneda.
  */
 export function displayProductCupPrice(
   cupBase: number,
   cfg: MarginConfig,
-  displayCurrencyCode: string | undefined
+  _displayCurrencyCode: string | undefined,
+  discountPercent: number | null | undefined = 0
 ): number {
-  if (displayCurrencyCode === "CUP") return effectiveCupPrice(cupBase, cfg);
-  return Number(cupBase) || 0;
+  return currencyFinalCupPrice(cupBase, cfg, discountPercent);
 }
 
 /**
- * Precio con el que se cobra un ítem de orden: CUP lleva margen,
- * el resto de las monedas queda al precio base.
+ * Precio con el que se cobra un ítem de orden para la moneda indicada.
+ * Se calcula como precio con margen menos el descuento configurado de esa moneda.
  */
 export function orderItemPrice(
   cupBase: number,
   cfg: MarginConfig,
-  orderCurrencyCode: string
+  _orderCurrencyCode: string,
+  discountPercent: number | null | undefined = 0
 ): number {
-  if (orderCurrencyCode === "CUP") return effectiveCupPrice(cupBase, cfg);
-  return Number(cupBase) || 0;
+  return currencyFinalCupPrice(cupBase, cfg, discountPercent);
 }

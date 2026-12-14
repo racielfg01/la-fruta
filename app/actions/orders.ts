@@ -234,6 +234,11 @@ export async function createOrderAction(
         exchangeRate: Number(c.exchange_rate) || 1,
         isDefault: c.is_default === true,
       }));
+      const orderCurrencyCode = String(orderData.currencyCode || 'CUP').toUpperCase();
+      const orderCurrencyRow = currencyRows.find(
+        (c: any) => String(c.code || '').toUpperCase() === orderCurrencyCode
+      );
+      const orderCurrencyDiscount = Math.max(0, Math.min(100, Number(orderCurrencyRow?.discount_percent) || 0));
 
       // Validación de stock server-side con datos frescos + precio real del producto
       // (evita vender a precio/stock desactualizados del carrito del cliente).
@@ -399,7 +404,8 @@ export async function createOrderAction(
                 ? Number(product.price_margin)
                 : null,
             },
-            orderData.currencyCode
+            orderCurrencyCode,
+            orderCurrencyDiscount
           ),
         });
       }

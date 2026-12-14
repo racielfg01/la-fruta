@@ -128,6 +128,7 @@ export interface Currency {
   exchangeRate: number;
   isDefault: boolean;
   isActive: boolean;
+  discountPercent?: number;
 }
 
 export interface Role {

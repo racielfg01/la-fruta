@@ -80,7 +80,7 @@ import {
 import { isValidPhone } from "@/lib/contact-validation";
 import { useCurrencyStore } from "@/lib/currency-store";
 import { chooseCurrency } from "@/lib/currency-selection";
-import { cupSavingForItems } from "@/lib/usd-saving";
+import { currencySavingForItems } from "@/lib/usd-saving";
 import { planSaveAddress } from "@/lib/saved-addresses";
 import { ProductImage } from "@/components/product-image";
 import SavingHint from "@/components/saving-hint";
@@ -102,6 +102,7 @@ interface Currency {
   symbol: string;
   exchangeRate: number;
   isDefault: boolean;
+  discountPercent?: number;
 }
 
 // -------------------------------
@@ -652,32 +653,6 @@ export default function CheckoutPage() {
   const deliveryFeeBase = selectedZone ? (isFreeShipping ? 0 : selectedZone.price) : 0;
   const totalBase = subtotalBase + deliveryFeeBase;
 
-  // Ahorro por pagar en USD: el margen solo se aplica a las órdenes en CUP
-  // (ver orderItemPrice), así que en otra moneda la orden sale más barata.
-  // Las líneas de oferta no llevan margen: su precio ya es final.
-  const usdCurrency = useMemo(
-    () => currencies.find((c) => c.code === "USD") || null,
-    [currencies],
-  );
-  const saving = useMemo(
-    () =>
-      cupSavingForItems(
-        items.map((it) => ({
-          basePriceCup: it.product.price,
-          quantity: it.quantity,
-          marginPct: it.offer
-            ? 0
-            : effectiveMargin({
-                globalMargin: marginState.globalMargin,
-                productMargin: it.product.priceMargin ?? null,
-              }),
-        })),
-        {
-          deliveryFeeCup: deliveryFeeBase,
-        },
-      ),
-    [items, marginState.globalMargin, deliveryFeeBase],
-  );
 
   const convertAmount = (amountInCUP: number): number => {
     if (!selectedCurrency || !cupCurrency) return amountInCUP;
@@ -712,10 +687,65 @@ export default function CheckoutPage() {
     );
   };
 
-  // Lo que se pagaría realmente en USD (sin el margen de las órdenes en CUP).
+  // Descuentos por moneda (configurables en admin).
+  const usdCurrency = useMemo(
+    () => currencies.find((c) => c.code === "USD") || null,
+    [currencies],
+  );
+  const cupDiscount = Number(currencies.find((c) => c.code === "CUP")?.discountPercent) || 0;
+  const selectedDiscount = Number(selectedCurrency?.discountPercent) || 0;
+  const usdDiscount = Number(usdCurrency?.discountPercent) || 0;
+
+  // Comparación CUP vs USD (para el aviso "paga en USD y ahorra").
+  const saving = useMemo(
+    () =>
+      currencySavingForItems(
+        items.map((it) => ({
+          basePriceCup: it.product.price,
+          quantity: it.quantity,
+          marginPct: it.offer
+            ? 0
+            : effectiveMargin({
+                globalMargin: marginState.globalMargin,
+                productMargin: it.product.priceMargin ?? null,
+              }),
+        })),
+        {
+          deliveryFeeCup: deliveryFeeBase,
+          fromDiscountPercent: cupDiscount,
+          toDiscountPercent: usdDiscount,
+        },
+      ),
+    [items, marginState.globalMargin, deliveryFeeBase, cupDiscount, usdDiscount],
+  );
+
+  // Total en USD real (con descuento USD aplicado), convertido por tasa.
   const usdTotal = usdCurrency
     ? convertTo(saving.totalWithoutMarginCup, usdCurrency)
     : 0;
+
+  // Comparación CUP vs moneda seleccionada (para "En CUP serían..." cuando se paga en otra moneda).
+  const cupCompare = useMemo(
+    () =>
+      currencySavingForItems(
+        items.map((it) => ({
+          basePriceCup: it.product.price,
+          quantity: it.quantity,
+          marginPct: it.offer
+            ? 0
+            : effectiveMargin({
+                globalMargin: marginState.globalMargin,
+                productMargin: it.product.priceMargin ?? null,
+              }),
+        })),
+        {
+          deliveryFeeCup: deliveryFeeBase,
+          fromDiscountPercent: cupDiscount,
+          toDiscountPercent: selectedDiscount,
+        },
+      ),
+    [items, marginState.globalMargin, deliveryFeeBase, cupDiscount, selectedDiscount],
+  );
 
   const switchToUsd = () => {
     const option = paymentOptions.find(
@@ -1902,15 +1932,15 @@ export default function CheckoutPage() {
                   <div className="flex justify-between text-xs text-muted-foreground">
                     <span>En {cupCurrency.code} serían</span>
                     <span className="flex items-center gap-1.5">
-                      {saving.savingCup > 0 && (
+                      {cupCompare.savingCup > 0 && (
                         <span className="line-through">
                           {cupCurrency.symbol}
-                          {saving.totalWithMarginCup.toFixed(2)}
+                          {cupCompare.totalWithMarginCup.toFixed(2)}
                         </span>
                       )}
-                      <span className={saving.savingCup > 0 ? "font-semibold text-foreground" : ""}>
+                      <span className={cupCompare.savingCup > 0 ? "font-semibold text-foreground" : ""}>
                         {cupCurrency.symbol}
-                        {(saving.savingCup > 0 ? saving.totalWithoutMarginCup : saving.totalWithMarginCup).toFixed(2)}
+                        {cupCompare.totalWithoutMarginCup.toFixed(2)}
                       </span>
                     </span>
                   </div>

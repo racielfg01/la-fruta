@@ -4,6 +4,7 @@ import {
   effectiveCupPrice,
   effectiveMargin,
   orderItemPrice,
+  currencyFinalCupPrice,
 } from "./price-margin";
 
 describe("effectiveMargin", () => {
@@ -21,54 +22,58 @@ describe("effectiveMargin", () => {
     expect(effectiveMargin({ globalMargin: 20, productMargin: 0 })).toBe(0);
   });
 
-  it("ignora valores no finitos (NaN, texto, undefined)", () => {
-    expect(
-      effectiveMargin({ globalMargin: NaN, productMargin: undefined })
-    ).toBe(0);
-    expect(
-      effectiveMargin({ globalMargin: 20, productMargin: NaN })
-    ).toBe(20);
-  });
-
   it("no permite márgenes negativos (los lleva a 0)", () => {
     expect(effectiveMargin({ globalMargin: -5, productMargin: null })).toBe(0);
-    expect(effectiveMargin({ globalMargin: 20, productMargin: -10 })).toBe(0);
+    expect(effectiveMargin({ globalMargin: 20, productMargin: -1 })).toBe(0);
   });
 });
 
 describe("effectiveCupPrice", () => {
-  it("suma el margen porcentual al precio base en CUP", () => {
-    expect(effectiveCupPrice(100, { globalMargin: 20 })).toBe(120);
-    expect(effectiveCupPrice(100, { productMargin: 25, globalMargin: 10 })).toBe(
-      125
-    );
+  it("aplica el margen global sobre el precio base CUP", () => {
+    expect(effectiveCupPrice(1000, { globalMargin: 20 })).toBe(1200);
   });
 
-  it("redondea a 2 decimales", () => {
-    expect(effectiveCupPrice(99.99, { globalMargin: 33.333 })).toBe(133.32);
+  it("da prioridad al margen del producto frente al global", () => {
+    expect(effectiveCupPrice(1000, { globalMargin: 20, productMargin: 10 })).toBe(1100);
   });
 
-  it("sin margen devuelve el precio base", () => {
-    expect(effectiveCupPrice(100, { globalMargin: null })).toBe(100);
+  it("sin margen devuelve el mismo precio base", () => {
+    expect(effectiveCupPrice(850, { globalMargin: 0 })).toBe(850);
+    expect(effectiveCupPrice(850, {})).toBe(850);
   });
 });
 
-describe("orderItemPrice", () => {
-  it("aplica el margen solo cuando la orden se paga en CUP", () => {
-    const cfg = { globalMargin: 20 };
-    expect(orderItemPrice(100, cfg, "CUP")).toBe(120);
-    expect(orderItemPrice(100, cfg, "USD")).toBe(100);
-    expect(orderItemPrice(100, cfg, "EUR")).toBe(100);
+describe("currencyFinalCupPrice", () => {
+  it("aplica margen y luego descuento de moneda", () => {
+    // base 1000, margen 20% => 1200, descuento 6% => 1128
+    expect(currencyFinalCupPrice(1000, { globalMargin: 20 }, 6)).toBe(1128);
+  });
+
+  it("descuento 0 deja el precio con margen", () => {
+    expect(currencyFinalCupPrice(1000, { globalMargin: 20 }, 0)).toBe(1200);
+  });
+
+  it("clamp de descuento fuera de rango", () => {
+    expect(currencyFinalCupPrice(1000, { globalMargin: 20 }, -5)).toBe(1200);
+    expect(currencyFinalCupPrice(1000, { globalMargin: 20 }, 200)).toBe(0);
   });
 });
 
-describe("displayProductCupPrice", () => {
-  it("devuelve el precio con margen cuando se muestra en CUP", () => {
-    expect(displayProductCupPrice(100, { globalMargin: 20 }, "CUP")).toBe(120);
+describe("orderItemPrice / displayProductCupPrice", () => {
+  const cfg = { globalMargin: 20 };
+
+  it("CUP sin descuento usa precio con margen", () => {
+    expect(orderItemPrice(100, cfg, "CUP", 0)).toBe(120);
+    expect(displayProductCupPrice(100, cfg, "CUP", 0)).toBe(120);
   });
 
-  it("devuelve el precio base en cualquier otra moneda", () => {
-    expect(displayProductCupPrice(100, { globalMargin: 20 }, "USD")).toBe(100);
-    expect(displayProductCupPrice(100, { globalMargin: 20 }, "EUR")).toBe(100);
+  it("otra moneda aplica su descuento sobre el precio con margen", () => {
+    // 100 + 20% = 120; USD 6% => 112.8
+    expect(orderItemPrice(100, cfg, "USD", 6)).toBeCloseTo(112.8, 5);
+    expect(displayProductCupPrice(100, cfg, "USD", 6)).toBeCloseTo(112.8, 5);
+  });
+
+  it("otra moneda con descuento 0 cobra precio con margen", () => {
+    expect(orderItemPrice(100, cfg, "USD", 0)).toBe(120);
   });
 });

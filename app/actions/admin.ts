@@ -193,6 +193,7 @@ export async function getAdminData(token: string) {
       exchangeRate: Number(c.exchange_rate) || 1,
       isDefault: c.is_default === true,
       isActive: c.is_active !== false,
+      discountPercent: Math.max(0, Math.min(100, Number(c.discount_percent) || 0)),
     })),
     roles: roles.map((r: any) => ({
       id: r.id,
@@ -535,6 +536,7 @@ export async function addCurrencyAction(currency: Currency, token: string) {
     name: currency.name,
     symbol: currency.symbol,
     exchange_rate: currency.exchangeRate,
+    discount_percent: Math.max(0, Math.min(100, Number(currency.discountPercent) || 0)),
     is_default: currency.isDefault || false,
     is_active: currency.isActive !== false,
   });
@@ -549,6 +551,7 @@ export async function editCurrencyAction(id: string, data: Partial<Currency>, to
   if (data.name !== undefined) updateData.name = data.name;
   if (data.symbol !== undefined) updateData.symbol = data.symbol;
   if (data.exchangeRate !== undefined) updateData.exchange_rate = data.exchangeRate;
+  if (data.discountPercent !== undefined) updateData.discount_percent = Math.max(0, Math.min(100, Number(data.discountPercent) || 0));
   if (data.isDefault !== undefined) updateData.is_default = data.isDefault;
   if (data.isActive !== undefined) updateData.is_active = data.isActive;
   if (Object.keys(updateData).length === 0) return;

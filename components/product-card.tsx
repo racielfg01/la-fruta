@@ -11,7 +11,7 @@ import { Product, useCartStore } from "@/lib/store";
 import { useState } from "react";
 import { useCurrency } from "@/lib/currency";
 import { optimizedImageUrl } from "@/lib/image";
-import { effectiveCupPrice } from "@/lib/price-margin";
+import { effectiveCupPrice, displayProductCupPrice } from "@/lib/price-margin";
 import { useMarginConfig } from "@/lib/use-price-margin";
 
 interface ProductCardProps {
@@ -26,7 +26,8 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
   const { defaultCurrency, currencies, formatPrice, convertPrice } = useCurrency();
   const cupCurrency = currencies.find(c => c.code === 'CUP');
   const marginCfg = useMarginConfig(product);
-  const marginedCup = effectiveCupPrice(product.price, marginCfg);
+  const currencyDiscount = Number((defaultCurrency as any)?.discountPercent) || 0;
+  const marginedCup = displayProductCupPrice(product.price, marginCfg, defaultCurrency?.code, currencyDiscount);
 
   const handleAddToCart = () => {
     addItem(product);
@@ -35,7 +36,7 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
   };
 
   const price = cupCurrency && defaultCurrency
-    ? formatPrice(defaultCurrency.code === "CUP" ? marginedCup : convertPrice(product.price, cupCurrency, defaultCurrency), defaultCurrency)
+    ? formatPrice(convertPrice(marginedCup, cupCurrency, defaultCurrency), defaultCurrency)
     : formatPrice(marginedCup, defaultCurrency);
 
   return (

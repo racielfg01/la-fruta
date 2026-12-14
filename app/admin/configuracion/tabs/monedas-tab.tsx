@@ -81,6 +81,7 @@ export default function CurrenciesPage() {
     name: "",
     symbol: "",
     exchangeRate: 1,
+    discountPercent: 0,
     isActive: true,
     isDefault: false,
   });
@@ -100,9 +101,10 @@ export default function CurrenciesPage() {
       name: c.name,
       symbol: c.symbol,
       exchangeRate: Number(c.exchangeRate ?? c.exchange_rate) || 1,
+      discountPercent: Math.max(0, Math.min(100, Number(c.discountPercent ?? c.discount_percent) || 0)),
       isDefault: c.isDefault === true || c.is_default === true,
       isActive: c.isActive === true || c.is_active === true,
-    })) as Currency[];
+    })) as (Currency & { discountPercent: number })[];
   }, [currencies]);
 
   const filteredCurrencies = useMemo(() => {
@@ -147,6 +149,7 @@ export default function CurrenciesPage() {
         name: currency.name,
         symbol: currency.symbol,
         exchangeRate: currency.exchangeRate ?? 1,
+        discountPercent: Math.max(0, Math.min(100, Number((currency as any).discountPercent) || 0)),
         isActive: currency.isActive,
         isDefault: currency.isDefault,
       });
@@ -157,6 +160,7 @@ export default function CurrenciesPage() {
         name: "",
         symbol: "",
         exchangeRate: 1,
+        discountPercent: 0,
         isActive: true,
         isDefault: false,
       });
@@ -177,9 +181,10 @@ export default function CurrenciesPage() {
         name: formData.name,
         symbol: formData.symbol,
         exchangeRate: formData.exchangeRate,
+        discountPercent: formData.discountPercent,
         isDefault: formData.isDefault,
         isActive: formData.isActive,
-      };
+      } as Currency;
       const created = await addCurrency(newCurrency);
       if (formData.isDefault && created) {
         await setDefaultCurrency(created.id);
@@ -415,6 +420,7 @@ export default function CurrenciesPage() {
                   <TableHead>Moneda</TableHead>
                   <TableHead>Símbolo</TableHead>
                   <TableHead className="text-right">Tasa de Cambio</TableHead>
+                  <TableHead className="text-right">Descuento</TableHead>
                   <TableHead>Estado</TableHead>
                   <TableHead>Predeterminada</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
@@ -446,6 +452,9 @@ export default function CurrenciesPage() {
                           {currency.exchangeRate.toFixed(4)}
                         </span>
                       </div>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <span className="font-mono">{Number((currency as any).discountPercent || 0).toFixed(2)}%</span>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
@@ -618,6 +627,26 @@ export default function CurrenciesPage() {
                 }
                 placeholder="1.08"
               />
+            </Field>
+            <Field>
+              <FieldLabel>Descuento por moneda (%)</FieldLabel>
+              <Input
+                type="number"
+                step="0.1"
+                min="0"
+                max="100"
+                value={formData.discountPercent}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    discountPercent: Math.max(0, Math.min(100, parseFloat(e.target.value) || 0)),
+                  })
+                }
+                placeholder="0"
+              />
+              <p className="text-sm text-muted-foreground">
+                Se aplica sobre el precio en CUP (precio base + margen). 0% = sin descuento.
+              </p>
             </Field>
             <Field>
               <div className="flex items-center justify-between">

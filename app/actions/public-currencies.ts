@@ -9,6 +9,7 @@ export interface Currency {
   symbol: string;
   exchangeRate: number;
   isDefault: boolean;
+  discountPercent: number;
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -25,7 +26,7 @@ export async function getPublicCurrencies() {
     const currencies = await withTimeout(getAllRecords(pb, 'currencies', {
       filter: 'is_active = true',
       sort: '-is_default,code',
-      fields: 'id,code,name,symbol,exchange_rate,is_default',
+      fields: 'id,code,name,symbol,exchange_rate,is_default,discount_percent',
     }), 10000);
     if (currencies.length === 0) {
       return [{
@@ -35,6 +36,7 @@ export async function getPublicCurrencies() {
         symbol: '$',
         exchangeRate: 1,
         isDefault: true,
+        discountPercent: 0,
       }];
     }
     return currencies.map((c: any) => ({
@@ -44,6 +46,7 @@ export async function getPublicCurrencies() {
       symbol: c.symbol || '$',
       exchangeRate: Number(c.exchange_rate) || 1,
       isDefault: c.is_default || false,
+      discountPercent: Math.max(0, Math.min(100, Number(c.discount_percent) || 0)),
     }));
   } catch (error) {
     console.error('Error fetching currencies:', error);
@@ -54,6 +57,7 @@ export async function getPublicCurrencies() {
       symbol: '$',
       exchangeRate: 1,
       isDefault: true,
+      discountPercent: 0,
     }];
   }
 }

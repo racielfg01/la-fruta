@@ -7,7 +7,7 @@ import { useCartStore } from "@/lib/store";
 import { useCurrency } from "@/lib/currency";
 import { useCurrencyStore } from "@/lib/currency-store";
 import { displayProductCupPrice, effectiveCupPrice, effectiveMargin } from "@/lib/price-margin";
-import { cupSavingForItems } from "@/lib/usd-saving";
+import { currencySavingForItems } from "@/lib/usd-saving";
 import { useMarginConfig } from "@/lib/use-price-margin";
 import { useSettingsStore } from "@/lib/settings-store";
 import type { CartItem } from "@/lib/store";
@@ -36,13 +36,15 @@ export default function CartPage() {
 
   // Precio CUP por unidad: las líneas de oferta ya traen el precio FINAL
   // (sin margen); al resto se le aplica el margen solo si el display es CUP.
+  const currencyDiscount = Number((defaultCurrency as any)?.discountPercent) || 0;
   const itemUnitCup = (it: CartItem) =>
     it.offer
       ? it.product.price
       : displayProductCupPrice(
           it.product.price,
           { globalMargin: marginCfg.globalMargin, productMargin: it.product.priceMargin ?? null },
-          defaultCurrency?.code
+          defaultCurrency?.code,
+          currencyDiscount
         );
 
   // Helper único de conversión (product.price está en CUP)
@@ -58,7 +60,8 @@ export default function CartPage() {
     (sum, it) => sum + itemUnitCup(it) * it.quantity,
     0
   );
-  // El umbral de envío gratis está configurado en CUP: comparar en CUP real.
+  // El umbral de envío gratis está configurado en CUP: comparar en CUP real
+  // (precio CUP con margen, sin descuento por moneda).
   const subtotalCupForShipping = items.reduce(
     (sum, it) =>
       sum +
@@ -74,10 +77,12 @@ export default function CartPage() {
   const isFreeShipping = freeShippingMin > 0 && subtotalCupForShipping >= freeShippingMin;
   const isCupDisplay = defaultCurrency?.code === "CUP";
 
-  // Ahorro por pagar en USD: el margen solo se aplica a las órdenes en CUP.
+  // Ahorro por pagar en otra moneda según el descuento configurado.
   // Las líneas de oferta no llevan margen: su precio ya es final.
   const usdCurrency = currencies.find((c) => c.code === "USD");
-  const saving = cupSavingForItems(
+  const cupDiscount = Number((currencies.find((c) => c.code === "CUP") as any)?.discountPercent) || 0;
+  const usdDiscount = Number((usdCurrency as any)?.discountPercent) || 0;
+  const saving = currencySavingForItems(
     items.map((it) => ({
       basePriceCup: it.product.price,
       quantity: it.quantity,
@@ -87,15 +92,13 @@ export default function CartPage() {
             globalMargin: marginCfg.globalMargin,
             productMargin: it.product.priceMargin ?? null,
           }),
-    }))
+    })),
+    { fromDiscountPercent: cupDiscount, toDiscountPercent: usdDiscount }
   );
-  const itemsBaseTotal = items.reduce(
-    (sum, it) => sum + it.product.price * it.quantity,
-    0
-  );
+  // Total en USD real (con descuento USD aplicado), convertido por tasa.
   const usdTotal =
     cupCurrency && usdCurrency
-      ? convertPrice(itemsBaseTotal, cupCurrency, usdCurrency)
+      ? convertPrice(saving.totalWithoutMarginCup, cupCurrency, usdCurrency)
       : 0;
 
   // -------------------------------

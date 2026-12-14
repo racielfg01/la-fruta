@@ -166,10 +166,10 @@ export function StoreView({
   const marginCfg = useMarginConfig();
   const toUSD = (cupPrice: number) => {
     if (!cupCurrency || !defaultCurrency) {
-      return displayProductCupPrice(cupPrice, marginCfg, defaultCurrency?.code);
+      return displayProductCupPrice(cupPrice, marginCfg, defaultCurrency?.code, (defaultCurrency as any)?.discountPercent || 0);
     }
     return convertPrice(
-      displayProductCupPrice(cupPrice, marginCfg, defaultCurrency.code),
+      displayProductCupPrice(cupPrice, marginCfg, defaultCurrency.code, (defaultCurrency as any)?.discountPercent || 0),
       cupCurrency,
       defaultCurrency
     );
@@ -1261,7 +1261,7 @@ function MasonryCard({
           defaultCurrency,
         )
       : formatPrice(
-          displayProductCupPrice(product.price, marginCfg, defaultCurrency?.code),
+          displayProductCupPrice(product.price, marginCfg, defaultCurrency?.code, (defaultCurrency as any)?.discountPercent || 0),
           defaultCurrency,
         );
 
@@ -1421,7 +1421,7 @@ function ProductCard({
           defaultCurrency,
         )
       : formatPrice(
-          displayProductCupPrice(product.price, marginCfg, defaultCurrency?.code),
+          displayProductCupPrice(product.price, marginCfg, defaultCurrency?.code, (defaultCurrency as any)?.discountPercent || 0),
           defaultCurrency,
         );
 

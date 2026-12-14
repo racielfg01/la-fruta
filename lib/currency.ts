@@ -9,6 +9,8 @@ export interface CurrencyInfo {
   symbol: string;
   exchangeRate: number;
   isDefault: boolean;
+  /** Descuento (%) aplicado sobre el precio CUP (con margen) para esta moneda. */
+  discountPercent?: number;
 }
 
 let cached: CurrencyInfo[] | null = null;

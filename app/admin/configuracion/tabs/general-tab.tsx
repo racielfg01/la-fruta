@@ -235,9 +235,9 @@ export default function ConfiguracionPage() {
             <CardHeader>
               <CardTitle>Precios y márgenes</CardTitle>
               <CardDescription>
-                Margen de ganancia (%) sobre el precio base en CUP. Se aplica
-                solo al precio en CUP y a las órdenes pagadas en CUP; USD y
-                demás monedas muestran el precio base.
+                Margen de ganancia (%) sobre el precio base en CUP. Luego, a cada
+                moneda se le puede aplicar un descuento (%) configurable en la
+                pestaña Monedas.
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -265,6 +265,12 @@ export default function ConfiguracionPage() {
                 />
                 <p className="mt-1.5 text-xs text-muted-foreground">
                   Si el subtotal en CUP supera o iguala este monto, el envío es gratis. Deja en 0 para desactivarlo.
+                </p>
+              </Field>
+              <Field className="sm:col-span-2">
+                <FieldLabel>Descuento por moneda</FieldLabel>
+                <p className="mt-1.5 text-sm text-muted-foreground">
+                  El descuento (%) de cada moneda se configura en <span className="font-medium text-foreground">Configuración → Monedas</span>. Por defecto todas las monedas tienen 0%.
                 </p>
               </Field>
             </CardContent>

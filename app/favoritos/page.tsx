@@ -96,7 +96,7 @@ export default function FavoritosPage() {
                   ? defaultCurrency.code === "CUP"
                     ? effectiveCupPrice(product.price, marginCfg)
                     : convertPrice(product.price, cupCurrency, defaultCurrency)
-                  : displayProductCupPrice(product.price, marginCfg, defaultCurrency?.code);
+                  : displayProductCupPrice(product.price, marginCfg, defaultCurrency?.code, Number((defaultCurrency as any)?.discountPercent) || 0);
 
                 return (
                   <Card key={product.id} className="group overflow-hidden">

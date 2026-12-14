@@ -1,25 +1,13 @@
 /**
- * Ahorro por pagar en una moneda distinta de CUP.
+ * Ahorro por pagar en una moneda distinta.
  *
- * El margen de ganancia solo se aplica a las órdenes en CUP (ver
- * `orderItemPrice` en `lib/price-margin.ts`). Por eso el mismo carrito
- * cuesta menos en USD: la diferencia es exactamente el margen aplicado al
- * subtotal de los productos. El envío no lleva margen, así que no forma parte
- * del ahorro.
+ * Cada producto: precio base + margen (ganancia) = precio CUP.
+ * Luego se aplica el descuento (%) configurado para la moneda de pago.
+ * El ahorro compara dos monedas (ej. CUP vs USD).
  *
- * Todos los importes de esta función están en CUP base.
+ * Todos los importes están en CUP.
  */
 
-export interface SavingInput {
-  /** Suma de los precios base de los productos (sin margen), en CUP. */
-  itemsSubtotalCup: number;
-  /** Margen efectivo en % (global o el del producto). */
-  marginPct: number;
-  /** Cuota de envío de la zona, en CUP. */
-  deliveryFeeCup?: number;
-}
-
-/** Un producto del carrito con su margen ya resuelto. */
 export interface SavingItem {
   /** Precio base del producto, en CUP. */
   basePriceCup: number;
@@ -30,13 +18,13 @@ export interface SavingItem {
 }
 
 export interface SavingBreakdown {
-  /** Total que se cobra pagando en CUP (con margen), en CUP. */
+  /** Total pagando en la moneda "desde" (ej. CUP), en CUP. */
   totalWithMarginCup: number;
-  /** Total que se cobra pagando en USD (sin margen), en CUP. */
+  /** Total pagando en la moneda "a" (ej. USD), en CUP. */
   totalWithoutMarginCup: number;
-  /** Cuánto se ahorra al pagar en USD, en CUP. */
+  /** Cuánto se ahorra al pagar en la moneda "a", en CUP. */
   savingCup: number;
-  /** El ahorro como % del total con margen (0 si no hay nada que ahorrar). */
+  /** Ahorro como % del total "desde" (0 si no hay ahorro). */
   savingPct: number;
 }
 
@@ -45,44 +33,35 @@ function nonNegative(value: number | undefined | null): number {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
-export function cupSaving(input: SavingInput): SavingBreakdown {
-  const items = nonNegative(input.itemsSubtotalCup);
-  const margin = Math.max(0, Number(input.marginPct) || 0);
-  return breakdown(
-    [{ basePriceCup: items, quantity: 1, marginPct: margin }],
-    input.deliveryFeeCup,
-  );
+function clampPct(value: number | undefined | null): number {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.min(100, n);
 }
 
 /**
- * Ahorro de un carrito con sueltas: cada producto puede tener su propio
- * margen (el del producto manda sobre el global), así que el ahorro se
- * calcula producto a producto.
+ * Compara el total entre dos monedas (descuentos distintos).
  */
-export function cupSavingForItems(
+export function currencySavingForItems(
   items: SavingItem[],
-  extra?: { deliveryFeeCup?: number },
+  extra?: { deliveryFeeCup?: number; fromDiscountPercent?: number; toDiscountPercent?: number },
 ): SavingBreakdown {
-  return breakdown(items, extra?.deliveryFeeCup);
-}
+  const delivery = nonNegative(extra?.deliveryFeeCup);
+  const fromDiscount = clampPct(extra?.fromDiscountPercent);
+  const toDiscount = clampPct(extra?.toDiscountPercent);
 
-function breakdown(
-  items: SavingItem[],
-  deliveryFeeCup?: number,
-): SavingBreakdown {
-  const delivery = nonNegative(deliveryFeeCup);
-
-  let itemsTotal = 0;
-  let itemsWithMargin = 0;
+  let fromTotal = 0;
+  let toTotal = 0;
   for (const item of items) {
     const base = nonNegative(item.basePriceCup) * Math.max(0, Number(item.quantity) || 0);
-    const margin = Math.max(0, Number(item.marginPct) || 0);
-    itemsTotal += base;
-    itemsWithMargin += base * (1 + margin / 100);
+    const margin = clampPct(item.marginPct);
+    const withMargin = base * (1 + margin / 100);
+    fromTotal += withMargin * (1 - fromDiscount / 100);
+    toTotal += withMargin * (1 - toDiscount / 100);
   }
 
-  const totalWithMarginCup = Math.round((itemsWithMargin + delivery) * 100) / 100;
-  const totalWithoutMarginCup = Math.round((itemsTotal + delivery) * 100) / 100;
+  const totalWithMarginCup = Math.round((fromTotal + delivery) * 100) / 100;
+  const totalWithoutMarginCup = Math.round((toTotal + delivery) * 100) / 100;
   const savingCup = Math.round((totalWithMarginCup - totalWithoutMarginCup) * 100) / 100;
 
   return {
@@ -90,20 +69,50 @@ function breakdown(
     totalWithoutMarginCup,
     savingCup,
     savingPct:
-      totalWithMarginCup > 0
+      totalWithMarginCup > 0 && savingCup > 0
         ? Math.round((savingCup / totalWithMarginCup) * 100)
         : 0,
   };
 }
 
-/**
- * Ahorro de un solo producto (para la página de detalle): el precio con
- * margen frente al precio base.
- */
-export function productSavingCup(basePriceCup: number, marginPct: number): number {
+export interface SavingInput {
+  itemsSubtotalCup: number;
+  marginPct: number;
+  deliveryFeeCup?: number;
+  fromDiscountPercent?: number;
+  toDiscountPercent?: number;
+}
+
+/** Conveniencia para un subtotal con un solo margen. */
+export function cupSaving(input: SavingInput): SavingBreakdown {
+  const items = nonNegative(input.itemsSubtotalCup);
+  const margin = clampPct(input.marginPct);
+  return currencySavingForItems(
+    [{ basePriceCup: items, quantity: 1, marginPct: margin }],
+    {
+      deliveryFeeCup: input.deliveryFeeCup,
+      fromDiscountPercent: input.fromDiscountPercent ?? 0,
+      toDiscountPercent: input.toDiscountPercent ?? 0,
+    }
+  );
+}
+
+/** Compat: nombre anterior. Compara desde descuento 0 hacia descuento 0 (sin ahorro) por defecto. */
+export function cupSavingForItems(
+  items: SavingItem[],
+  extra?: { deliveryFeeCup?: number; fromDiscountPercent?: number; toDiscountPercent?: number },
+): SavingBreakdown {
+  return currencySavingForItems(items, extra);
+}
+
+/** Diferencia en CUP entre precio con margen y precio con descuento de moneda. */
+export function productSavingCup(basePriceCup: number, marginPct: number, discountPercent = 0): number {
   const base = nonNegative(basePriceCup);
-  const margin = Math.max(0, Number(marginPct) || 0);
-  return Math.round((base * margin) / 100 * 100) / 100;
+  const margin = clampPct(marginPct);
+  const discount = clampPct(discountPercent);
+  const cupPrice = base * (1 + margin / 100);
+  const otherPrice = cupPrice * (1 - discount / 100);
+  return Math.round((cupPrice - otherPrice) * 100) / 100;
 }
 
 /** Importe en CUP con separador de miles y sin decimales: "1 250 CUP". */

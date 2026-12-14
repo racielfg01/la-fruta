@@ -1,92 +1,77 @@
 import { describe, it, expect } from 'vitest';
-import { cupSaving, cupSavingForItems, productSavingCup, formatCupAmount } from './usd-saving';
+import { currencySavingForItems, cupSaving, productSavingCup, formatCupAmount } from './usd-saving';
 
-describe('cupSaving', () => {
-  it('el ahorro es el margen aplicado al subtotal de productos', () => {
-    const r = cupSaving({ itemsSubtotalCup: 1000, marginPct: 20 });
+describe('currencySavingForItems', () => {
+  it('calcula ahorro por descuento de moneda sobre precio con margen', () => {
+    // base 1000, margen 20% => 1200 CUP; USD descuento 6% => 1128
+    const r = currencySavingForItems(
+      [{ basePriceCup: 1000, quantity: 1, marginPct: 20 }],
+      { fromDiscountPercent: 0, toDiscountPercent: 6 }
+    );
     expect(r.totalWithMarginCup).toBe(1200);
-    expect(r.totalWithoutMarginCup).toBe(1000);
-    expect(r.savingCup).toBe(200);
-    expect(r.savingPct).toBe(17); // 200 de 1200
+    expect(r.totalWithoutMarginCup).toBe(1128);
+    expect(r.savingCup).toBe(72);
+    expect(r.savingPct).toBe(6);
   });
 
-  it('el envío no lleva margen y no forma parte del ahorro', () => {
-    const r = cupSaving({
-      itemsSubtotalCup: 1000,
-      marginPct: 20,
-      deliveryFeeCup: 300,
-    });
-    expect(r.totalWithMarginCup).toBe(1500);
-    expect(r.totalWithoutMarginCup).toBe(1300);
-    expect(r.savingCup).toBe(200);
-  });
-
-  it('sin margen no hay ahorro', () => {
-    const r = cupSaving({ itemsSubtotalCup: 5000, marginPct: 0 });
+  it('sin descuento no hay ahorro', () => {
+    const r = currencySavingForItems(
+      [{ basePriceCup: 1000, quantity: 1, marginPct: 20 }],
+      { fromDiscountPercent: 0, toDiscountPercent: 0 }
+    );
+    expect(r.totalWithMarginCup).toBe(1200);
+    expect(r.totalWithoutMarginCup).toBe(1200);
     expect(r.savingCup).toBe(0);
     expect(r.savingPct).toBe(0);
-    expect(r.totalWithMarginCup).toBe(5000);
   });
 
-  it('un margen por producto manda sobre el global', () => {
-    const r = cupSaving({ itemsSubtotalCup: 1000, marginPct: 50 });
+  it('el envio no lleva descuento y no forma parte del ahorro', () => {
+    const r = currencySavingForItems(
+      [{ basePriceCup: 1000, quantity: 1, marginPct: 20 }],
+      { deliveryFeeCup: 300, fromDiscountPercent: 0, toDiscountPercent: 6 }
+    );
     expect(r.totalWithMarginCup).toBe(1500);
-    expect(r.savingCup).toBe(500);
+    expect(r.totalWithoutMarginCup).toBe(1428);
+    expect(r.savingCup).toBe(72);
+  });
+
+  it('suma productos con margenes distintos', () => {
+    const r = currencySavingForItems(
+      [
+        { basePriceCup: 1000, quantity: 2, marginPct: 20 }, // 2400 CUP, 6% => 2256
+        { basePriceCup: 500, quantity: 1, marginPct: 0 },    // 500 CUP, 6% => 470
+      ],
+      { fromDiscountPercent: 0, toDiscountPercent: 6 }
+    );
+    expect(r.totalWithMarginCup).toBe(2900);
+    expect(r.totalWithoutMarginCup).toBe(2726);
+    expect(r.savingCup).toBe(174);
   });
 
   it('no rompe con valores negativos o NaN', () => {
-    const r = cupSaving({
-      itemsSubtotalCup: -100,
-      marginPct: -20,
-      deliveryFeeCup: NaN,
-    });
+    const r = currencySavingForItems(
+      [{ basePriceCup: -100, quantity: 1, marginPct: -20 }],
+      { deliveryFeeCup: NaN, fromDiscountPercent: NaN, toDiscountPercent: 200 }
+    );
     expect(r.totalWithMarginCup).toBe(0);
+    expect(r.totalWithoutMarginCup).toBe(0);
     expect(r.savingCup).toBe(0);
   });
+});
 
-  it('el ahorro nunca supera el total con margen', () => {
-    const r = cupSaving({ itemsSubtotalCup: 100, marginPct: 20 });
-    expect(r.savingCup).toBeLessThanOrEqual(r.totalWithMarginCup);
-    expect(r.savingPct).toBeLessThanOrEqual(100);
+describe('cupSaving', () => {
+  it('conveniencia para un subtotal', () => {
+    const r = cupSaving({ itemsSubtotalCup: 1000, marginPct: 20, fromDiscountPercent: 0, toDiscountPercent: 10 });
+    expect(r.totalWithMarginCup).toBe(1200);
+    expect(r.totalWithoutMarginCup).toBe(1080);
+    expect(r.savingCup).toBe(120);
   });
 });
 
-describe('cupSavingForItems', () => {
-  it('suma el ahorro de cada producto con su propio margen', () => {
-    const r = cupSavingForItems([
-      { basePriceCup: 1000, quantity: 2, marginPct: 20 }, // 400 de ahorro
-      { basePriceCup: 500, quantity: 1, marginPct: 0 }, // sin margen
-    ]);
-    expect(r.totalWithoutMarginCup).toBe(2500);
-    expect(r.totalWithMarginCup).toBe(2900);
-    expect(r.savingCup).toBe(400);
-  });
-
-  it('el margen de un producto no se aplica a los demás', () => {
-    const r = cupSavingForItems([
-      { basePriceCup: 1000, quantity: 1, marginPct: 50 },
-      { basePriceCup: 1000, quantity: 1, marginPct: 20 },
-    ]);
-    expect(r.savingCup).toBe(700);
-  });
-
-  it('el envío no altera el ahorro', () => {
-    const withFee = cupSavingForItems(
-      [{ basePriceCup: 1000, quantity: 1, marginPct: 20 }],
-      { deliveryFeeCup: 250 },
-    );
-    expect(withFee.savingCup).toBe(200);
-    expect(withFee.totalWithMarginCup).toBe(1450);
-  });
-});
-
-describe('productSavingCup', () => {  it('devuelve el margen en CUP de un producto', () => {
-    expect(productSavingCup(1000, 20)).toBe(200);
-    expect(productSavingCup(455, 20)).toBe(91);
-  });
-
-  it('sin margen devuelve 0', () => {
-    expect(productSavingCup(1000, 0)).toBe(0);
+describe('productSavingCup', () => {
+  it('devuelve la diferencia por descuento de moneda', () => {
+    expect(productSavingCup(1000, 20, 6)).toBe(72);
+    expect(productSavingCup(1000, 20, 0)).toBe(0);
   });
 });
 

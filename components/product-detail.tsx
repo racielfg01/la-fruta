@@ -11,7 +11,7 @@ import { ProductCard } from "@/components/product-card";
 import { Product } from "@/lib/store";
 import { useCurrency } from "@/lib/currency";
 import { displayProductCupPrice, effectiveMargin } from "@/lib/price-margin";
-import { productSavingCup } from "@/lib/usd-saving";
+import { currencySavingForItems } from "@/lib/usd-saving";
 import { useMarginConfig } from "@/lib/use-price-margin";
 import SavingHint from "@/components/saving-hint";
 import { ProductImage } from "@/components/product-image";
@@ -43,10 +43,12 @@ export function ProductDetail({ product, related }: ProductDetailProps) {
   const cupCurrency = currencies.find((c) => c.code === "CUP");
   const usdCurrency = currencies.find((c) => c.code === "USD");
   const marginCfg = useMarginConfig(product);
+  const currencyDiscount = Number((defaultCurrency as any)?.discountPercent) || 0;
   const shownCup = displayProductCupPrice(
     product.price,
     marginCfg,
-    defaultCurrency?.code
+    defaultCurrency?.code,
+    currencyDiscount,
   );
   const userLocation = useCartStore((state) => state.userLocation);
 
@@ -110,18 +112,25 @@ export function ProductDetail({ product, related }: ProductDetailProps) {
               <span className="text-muted-foreground"> / {product.unit}</span>
             </div>
 
-            {defaultCurrency?.code === "CUP" &&
-              productSavingCup(product.price, effectiveMargin(marginCfg)) > 0 &&
-              cupCurrency &&
-              usdCurrency && (
+            {defaultCurrency?.code === "CUP" && (() => {
+              const usdDiscount = Number((usdCurrency as any)?.discountPercent) || 0;
+              const cupDisc = Number((currencies.find((c) => c.code === "CUP") as any)?.discountPercent) || 0;
+              const s = currencySavingForItems(
+                [{ basePriceCup: product.price, quantity: 1, marginPct: effectiveMargin(marginCfg) }],
+                { fromDiscountPercent: cupDisc, toDiscountPercent: usdDiscount }
+              );
+              if (!(s.savingCup > 0) || !usdCurrency || !cupCurrency) return null;
+              return (
                 <SavingHint
                   className="mt-2"
                   currencyCode="USD"
                   currencySymbol={usdCurrency.symbol}
-                  amount={convertPrice(product.price, cupCurrency, usdCurrency)}
-                  savingCup={productSavingCup(product.price, effectiveMargin(marginCfg))}
+                  amount={convertPrice(s.totalWithoutMarginCup, cupCurrency, usdCurrency)}
+                  savingCup={s.savingCup}
+                  savingPct={s.savingPct}
                 />
-              )}
+              );
+            })()}
 
             <p className="mt-6 whitespace-pre-line text-muted-foreground leading-relaxed">
               {product.description}

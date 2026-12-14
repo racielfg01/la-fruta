@@ -308,9 +308,17 @@ export default function CartPage() {
                 {!isCupDisplay && cupCurrency && (
                   <div className="mt-1 flex justify-between text-xs text-muted-foreground">
                     <span>En {cupCurrency.code} serían</span>
-                    <span>
-                      {cupCurrency.symbol}
-                      {saving.totalWithMarginCup.toFixed(2)}
+                    <span className="flex items-center gap-1.5">
+                      {saving.savingCup > 0 && (
+                        <span className="line-through">
+                          {cupCurrency.symbol}
+                          {saving.totalWithMarginCup.toFixed(2)}
+                        </span>
+                      )}
+                      <span className={saving.savingCup > 0 ? "font-semibold text-foreground" : ""}>
+                        {cupCurrency.symbol}
+                        {(saving.savingCup > 0 ? saving.totalWithoutMarginCup : saving.totalWithMarginCup).toFixed(2)}
+                      </span>
                     </span>
                   </div>
                 )}

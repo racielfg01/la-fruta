@@ -21,8 +21,6 @@ export interface StoreSettings {
   font_family: string;
   /** Margen de ganancia (%) sobre el precio CUP. */
   priceMargin?: number;
-  /** Costo operativo (CUP) agregado a cada orden. */
-  operationalCost?: number;
   /** Métodos de pago visibles en el checkout. */
   showPaymentCash?: boolean;
   showPaymentTransfer?: boolean;
@@ -42,7 +40,6 @@ const EMPTY: StoreSettings = {
   light_background_color: '', light_primary_color: '', light_accent_color: '', light_success_color: '', light_warning_color: '',
   font_family: '',
   priceMargin: 0,
-  operationalCost: 0,
   showPaymentCash: true,
   showPaymentTransfer: true,
   whatsappPhone: '',
@@ -84,7 +81,6 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       light_warning_color: data.light_warning_color || '',
       font_family: data.font_family || '',
       priceMargin: Number(data.priceMargin) || 0,
-      operationalCost: Number(data.operationalCost) || 0,
       showPaymentCash: data.showPaymentCash !== false,
       showPaymentTransfer: data.showPaymentTransfer !== false,
       whatsappPhone: data.whatsappPhone || '',

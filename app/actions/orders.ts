@@ -226,8 +226,6 @@ export async function createOrderAction(
         await getAllRecords(pb, 'settings', {}).catch(() => [] as any[])
       )[0] as any;
       const globalMargin = settingsRec?.price_margin ?? null;
-      // Costo operativo de la tienda (CUP) que se suma a TODAS las órdenes.
-      const operationalCost = Math.max(0, Math.round(Number(settingsRec?.operational_cost) || 0));
       const currencyRows = await getAllRecords<any>(pb, 'currencies', {
         filter: 'is_active = true',
       }).catch(() => [] as any[]);
@@ -410,7 +408,7 @@ export async function createOrderAction(
         (sum, item) => sum + item.price * item.quantity,
         0
       );
-      const total = orderTotalCup(subtotal, deliveryFee, operationalCost);
+      const total = orderTotalCup(subtotal, deliveryFee);
 
       // En efectivo se cobra redondeado a billetes; en transferencia, el total exacto.
       const cash =
@@ -432,7 +430,6 @@ export async function createOrderAction(
         contact_carnet: orderData.contactCarnet || '',
         subtotal,
         delivery_fee: deliveryFee,
-        operational_cost: operationalCost,
         total,
         status: 'pending',
         payment_method: paymentType,

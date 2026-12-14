@@ -4,8 +4,8 @@
  * El margen de ganancia solo se aplica a las órdenes en CUP (ver
  * `orderItemPrice` en `lib/price-margin.ts`). Por eso el mismo carrito
  * cuesta menos en USD: la diferencia es exactamente el margen aplicado al
- * subtotal de los productos. Envío y costo operativo no llevan margen, así
- * que no forman parte del ahorro.
+ * subtotal de los productos. El envío no lleva margen, así que no forma parte
+ * del ahorro.
  *
  * Todos los importes de esta función están en CUP base.
  */
@@ -17,8 +17,6 @@ export interface SavingInput {
   marginPct: number;
   /** Cuota de envío de la zona, en CUP. */
   deliveryFeeCup?: number;
-  /** Costo operativo de la tienda, en CUP. */
-  operationalCostCup?: number;
 }
 
 /** Un producto del carrito con su margen ya resuelto. */
@@ -53,7 +51,6 @@ export function cupSaving(input: SavingInput): SavingBreakdown {
   return breakdown(
     [{ basePriceCup: items, quantity: 1, marginPct: margin }],
     input.deliveryFeeCup,
-    input.operationalCostCup,
   );
 }
 
@@ -64,18 +61,16 @@ export function cupSaving(input: SavingInput): SavingBreakdown {
  */
 export function cupSavingForItems(
   items: SavingItem[],
-  extra?: { deliveryFeeCup?: number; operationalCostCup?: number },
+  extra?: { deliveryFeeCup?: number },
 ): SavingBreakdown {
-  return breakdown(items, extra?.deliveryFeeCup, extra?.operationalCostCup);
+  return breakdown(items, extra?.deliveryFeeCup);
 }
 
 function breakdown(
   items: SavingItem[],
   deliveryFeeCup?: number,
-  operationalCostCup?: number,
 ): SavingBreakdown {
   const delivery = nonNegative(deliveryFeeCup);
-  const operational = nonNegative(operationalCostCup);
 
   let itemsTotal = 0;
   let itemsWithMargin = 0;
@@ -86,8 +81,8 @@ function breakdown(
     itemsWithMargin += base * (1 + margin / 100);
   }
 
-  const totalWithMarginCup = Math.round((itemsWithMargin + delivery + operational) * 100) / 100;
-  const totalWithoutMarginCup = Math.round((itemsTotal + delivery + operational) * 100) / 100;
+  const totalWithMarginCup = Math.round((itemsWithMargin + delivery) * 100) / 100;
+  const totalWithoutMarginCup = Math.round((itemsTotal + delivery) * 100) / 100;
   const savingCup = Math.round((totalWithMarginCup - totalWithoutMarginCup) * 100) / 100;
 
   return {

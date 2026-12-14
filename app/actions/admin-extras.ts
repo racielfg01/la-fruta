@@ -371,7 +371,6 @@ const EMPTY_SETTINGS = {
   light_warning_color: '#d97706',
   font_family: 'Manrope, sans-serif',
   priceMargin: 0,
-  operationalCost: 0,
   showPaymentCash: true,
   showPaymentTransfer: true,
   whatsappPhone: '',
@@ -403,7 +402,6 @@ export async function getSettingsAction(token: string) {
     light_warning_color: s.light_warning_color || EMPTY_SETTINGS.light_warning_color,
     font_family: s.font_family || EMPTY_SETTINGS.font_family,
     priceMargin: Number(s.price_margin) || 0,
-    operationalCost: Math.round(Number(s.operational_cost) || 0),
     showPaymentCash: s.payment_cash_enabled !== false,
     showPaymentTransfer: s.payment_transfer_enabled !== false,
     whatsappPhone: s.whatsapp_phone || '',
@@ -443,9 +441,6 @@ export async function updateSettingsAction(data: Partial<typeof EMPTY_SETTINGS>,
   // guardar desde otra pestaña que no lo incluye).
   if (data.priceMargin !== undefined) {
     body.price_margin = Number(data.priceMargin) || 0;
-  }
-  if (data.operationalCost !== undefined) {
-    body.operational_cost = Math.max(0, Math.round(Number(data.operationalCost) || 0));
   }
   if ((data as any).freeShippingMin !== undefined) {
     body.free_shipping_min = Math.max(0, Number((data as any).freeShippingMin) || 0);

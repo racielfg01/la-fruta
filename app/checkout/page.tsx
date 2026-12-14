@@ -212,7 +212,6 @@ export default function CheckoutPage() {
     [currencies],
   );
   const marginState = useMarginConfig();
-  const operationalCostCup = useSettingsStore((s) => s.settings.operationalCost) || 0;
   const freeShippingMin = useSettingsStore((s) => s.settings.freeShippingMin) || 0;
   // Precio CUP por unidad: las líneas de oferta ya traen el precio FINAL
   // (sin margen); al resto se le aplica el margen solo si el display es CUP.
@@ -634,15 +633,13 @@ export default function CheckoutPage() {
   const selectedZone = activeZones.find((z) => z.id === selectedZoneId);
 
   // Totales — en CUP se muestra/cobra el precio con margen; resto base.
-  // El costo operativo (CUP) se suma a TODAS las órdenes.
-  const operationalCostBase = operationalCostCup;
   const subtotalBase = items.reduce(
     (sum, it) => sum + itemDisplayCup(it) * it.quantity,
     0,
   );
   const isFreeShipping = freeShippingMin > 0 && subtotalBase >= freeShippingMin;
   const deliveryFeeBase = selectedZone ? (isFreeShipping ? 0 : selectedZone.price) : 0;
-  const totalBase = subtotalBase + deliveryFeeBase + operationalCostBase;
+  const totalBase = subtotalBase + deliveryFeeBase;
 
   // Ahorro por pagar en USD: el margen solo se aplica a las órdenes en CUP
   // (ver orderItemPrice), así que en otra moneda la orden sale más barata.
@@ -666,10 +663,9 @@ export default function CheckoutPage() {
         })),
         {
           deliveryFeeCup: deliveryFeeBase,
-          operationalCostCup: operationalCostBase,
         },
       ),
-    [items, marginState.globalMargin, deliveryFeeBase, operationalCostBase],
+    [items, marginState.globalMargin, deliveryFeeBase],
   );
 
   const convertAmount = (amountInCUP: number): number => {
@@ -719,7 +715,6 @@ export default function CheckoutPage() {
 
   const subtotalConverted = convertAmount(subtotalBase);
   const deliveryFeeConverted = convertAmount(deliveryFeeBase);
-  const operationalCostConverted = convertAmount(operationalCostBase);
   const totalConverted = convertAmount(totalBase);
 
   // En efectivo el importe se redondea hacia arriba para pagar con billetes
@@ -1894,15 +1889,6 @@ export default function CheckoutPage() {
                   <p className="text-sm font-semibold text-emerald-600">¡Tienes envío gratis!</p>
                 )}
 
-                {operationalCostBase > 0 && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Gestión del pedido</span>
-                    <span>
-                      {selectedCurrency?.symbol}
-                      {operationalCostConverted.toFixed(2)}
-                    </span>
-                  </div>
-                )}
 
                 <div className="flex items-baseline justify-between border-t pt-3">
                   <span className="text-sm font-semibold">Total</span>

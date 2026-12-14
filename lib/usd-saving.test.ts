@@ -10,15 +10,14 @@ describe('cupSaving', () => {
     expect(r.savingPct).toBe(17); // 200 de 1200
   });
 
-  it('envío y costo operativo no llevan margen y no forman parte del ahorro', () => {
+  it('el envío no lleva margen y no forma parte del ahorro', () => {
     const r = cupSaving({
       itemsSubtotalCup: 1000,
       marginPct: 20,
       deliveryFeeCup: 300,
-      operationalCostCup: 100,
     });
-    expect(r.totalWithMarginCup).toBe(1600);
-    expect(r.totalWithoutMarginCup).toBe(1400);
+    expect(r.totalWithMarginCup).toBe(1500);
+    expect(r.totalWithoutMarginCup).toBe(1300);
     expect(r.savingCup).toBe(200);
   });
 
@@ -40,7 +39,6 @@ describe('cupSaving', () => {
       itemsSubtotalCup: -100,
       marginPct: -20,
       deliveryFeeCup: NaN,
-      operationalCostCup: undefined,
     });
     expect(r.totalWithMarginCup).toBe(0);
     expect(r.savingCup).toBe(0);

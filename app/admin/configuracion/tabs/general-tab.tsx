@@ -33,7 +33,6 @@ const DEFAULTS: StoreSettings = {
   light_warning_color: "#d97706",
   font_family: "Manrope, sans-serif",
   priceMargin: 0,
-  operationalCost: 0,
   showPaymentCash: true,
   showPaymentTransfer: true,
   whatsappPhone: "",
@@ -253,21 +252,7 @@ export default function ConfiguracionPage() {
                   placeholder="0"
                 />
               </Field>
-              <Field>
-                <FieldLabel>Costos operativos (CUP, por orden)</FieldLabel>
-                <Input
-                  type="number"
-                  min={0}
-                  step="1"
-                  value={form.operationalCost ?? 0}
-                  onChange={(e) => update({ operationalCost: Math.max(0, Math.round(Number(e.target.value) || 0)) })}
-                  placeholder="0"
-                />
-                <p className="mt-1.5 text-xs text-muted-foreground">
-                  Número entero en CUP que se suma a cada orden; en USD se
-                  muestra convertido con la tasa de cambio.
-                </p>
-              </Field>
+
               <Field className="sm:col-span-2">
                 <FieldLabel>Envío gratis a partir de (CUP)</FieldLabel>
                 <Input

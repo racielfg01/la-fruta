@@ -80,7 +80,6 @@ import {
 import { isValidPhone } from "@/lib/contact-validation";
 import { useCurrencyStore } from "@/lib/currency-store";
 import { chooseCurrency } from "@/lib/currency-selection";
-import { roundCashUp } from "@/lib/cash-rounding";
 import { effectiveMargin } from "@/lib/price-margin";
 import { cupSavingForItems } from "@/lib/usd-saving";
 import { planSaveAddress } from "@/lib/saved-addresses";
@@ -717,13 +716,6 @@ export default function CheckoutPage() {
   const deliveryFeeConverted = convertAmount(deliveryFeeBase);
   const totalConverted = convertAmount(totalBase);
 
-  // En efectivo el importe se redondea hacia arriba para pagar con billetes
-  // exactos: USD a dólar entero, CUP a centena (ver lib/cash-rounding.ts).
-  const cashAmount = selectedCurrency
-    ? roundCashUp(totalConverted, selectedCurrency.code)
-    : totalConverted;
-  const cashRounding = Math.round((cashAmount - totalConverted) * 100) / 100;
-
   // Ubicación global
   useEffect(() => {
     if (selectedZone && address) {
@@ -858,12 +850,8 @@ export default function CheckoutPage() {
           duration: 8000,
           closeButton: true,
         });
-        // El importe en efectivo lo manda el servidor (ya redondeado con la
-        // tasa vigente); en transferencia se muestra el total exacto.
-        const confirmationAmount =
-          selectedOption.kind === "cash" && result.cashAmount
-            ? result.cashAmount
-            : totalConverted;
+        // Mostrar el total real de la orden (suma), sin redondeo por billetes.
+        const confirmationAmount = totalConverted;
         router.push(
           `/order-confirmation?orderId=${result.orderId}&paymentMethod=${selectedOption.kind}&currency=${selectedCurrency.code}&amount=${confirmationAmount}&receipt=${selectedOption.requiresReceipt ? 1 : 0}`,
         );
@@ -1482,7 +1470,7 @@ export default function CheckoutPage() {
                         </p>
                         <p className="mt-1 text-2xl font-bold text-primary">
                           {selectedCurrency?.symbol}{" "}
-                          {cashAmount.toFixed(2)}{" "}
+                          {totalConverted.toFixed(2)}{" "}
                           <span className="text-base font-medium">
                             {selectedCurrency?.code}
                           </span>

@@ -1451,26 +1451,10 @@ export default function CheckoutPage() {
                       <AlertCircle className="h-3 w-3" /> {fieldErrors.payment}
                     </p>
                   )}
-                  {rateHint && (
+                  {/* {rateHint && (
                     <p className="text-xs text-muted-foreground">{rateHint}</p>
-                  )}
-                  {selectedCurrency?.code === "CUP" &&
-                    saving.savingCup > 0 &&
-                    usdCurrency &&
-                    paymentOptions.some(
-                      (o) => o.available && o.currencyCode === "USD",
-                    ) && (
-                      <SavingHint
-                        className="mt-1"
-                        currencyCode="USD"
-                        currencySymbol={usdCurrency.symbol}
-                        amount={usdTotal}
-                        savingCup={saving.savingCup}
-                        savingPct={saving.savingPct}
-                        actionLabel="Ver en USD"
-                        onAction={switchToUsd}
-                      />
-                    )}
+                  )} */}
+                
                 </div>
 
                 {selectedOption?.available && (
@@ -1487,6 +1471,24 @@ export default function CheckoutPage() {
                             {selectedCurrency?.code}
                           </span>
                         </p>
+
+                          {selectedCurrency?.code === "CUP" &&
+                    saving.savingCup > 0 &&
+                    usdCurrency &&
+                    paymentOptions.some(
+                      (o) => o.available && o.currencyCode === "USD",
+                    ) && (
+                      <SavingHint
+                        className="mt-1"
+                        currencyCode="USD"
+                        currencySymbol={usdCurrency.symbol}
+                        amount={usdTotal}
+                        savingCup={saving.savingCup}
+                        savingPct={saving.savingPct}
+                        actionLabel="Ver en USD"
+                        onAction={switchToUsd}
+                      />
+                    )}
 
                       </div>
                     )}
@@ -1746,7 +1748,7 @@ export default function CheckoutPage() {
                   </div>
                 )}
 
-                {currencies.length > 1 && totalBase > 0 && (
+                {/* {currencies.length > 1 && totalBase > 0 && (
                   <div className="rounded-lg border bg-muted/20 p-3">
                     <p className="mb-2 text-xs text-muted-foreground">
                       Precio en otras monedas
@@ -1796,7 +1798,7 @@ export default function CheckoutPage() {
                       />
                     )}
                   </div>
-                )}
+                )} */}
               </div>
             </Section>
           </form>

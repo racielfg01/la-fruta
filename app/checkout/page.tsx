@@ -1487,13 +1487,7 @@ export default function CheckoutPage() {
                             {selectedCurrency?.code}
                           </span>
                         </p>
-                        {cashRounding > 0 && (
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            Incluye {selectedCurrency?.symbol}
-                            {cashRounding.toFixed(2)} de redondeo para pagar
-                            con billetes exactos.
-                          </p>
-                        )}
+
                       </div>
                     )}
 
@@ -1901,17 +1895,6 @@ export default function CheckoutPage() {
                   </span>
                 </div>
 
-                {selectedOption?.kind === "cash" && cashRounding > 0 && (
-                  <div className="flex items-baseline justify-between text-xs">
-                    <span className="text-muted-foreground">
-                      Total en efectivo (billetes exactos)
-                    </span>
-                    <span className="font-semibold">
-                      {selectedCurrency?.symbol}
-                      {cashAmount.toFixed(2)} {selectedCurrency?.code}
-                    </span>
-                  </div>
-                )}
 
                 {cupCurrency && selectedCurrency?.code !== "CUP" && (
                   <div className="flex justify-between text-xs text-muted-foreground">

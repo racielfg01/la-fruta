@@ -7,6 +7,7 @@ import { getAdminPB, getTokenPB, getAllRecords, sanitize, buildOrFilter } from '
 import { resolveRoleForSave } from '@/lib/user-roles';
 import { restoreOrderStock } from '@/lib/order-stock';
 import { orderDates } from '@/lib/order-dates';
+import { deliverySlotLabel } from '@/lib/delivery-slot';
 import { deliveryRatingFromRecord } from '@/lib/order-ratings';
 import { isValidCategoryIcon } from '@/lib/category-icons';
 import { notifyNewUser } from '@/lib/push/notify';
@@ -103,6 +104,8 @@ function mapOrder(o: any) {
     paymentStatus: o.payment_status,
     deliveryAddress: o.delivery_address,
     deliveryNotes: o.delivery_notes || '',
+    deliverySlot: o.delivery_slot || '',
+    deliverySlotLabel: deliverySlotLabel(o.delivery_slot),
     currencyCode: o.currency_code || 'CUP',
     zoneId: o.zone_id || '',
     cancelReason: o.cancel_reason || '',

@@ -30,6 +30,7 @@ const ADMIN_REALTIME_COLLECTIONS = [
   "currencies",
   "roles",
   "offers",
+  "stock_alerts",
 ];
 
 function AdminStoreInitializer() {

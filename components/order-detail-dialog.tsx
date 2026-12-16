@@ -14,6 +14,8 @@ import {
   ExternalLink,
   FileText,
   Loader2,
+  Sun,
+  Sunset,
   MapPin,
   Package,
   Phone,
@@ -473,6 +475,18 @@ export function OrderDetailDialog({
                         </Button>
                       )}
                     </div>
+                    {order.deliverySlot && (
+                      <div className="mt-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-[11px] font-medium text-primary">
+                          {order.deliverySlot === "morning" ? (
+                            <Sun className="size-3" aria-hidden="true" />
+                          ) : (
+                            <Sunset className="size-3" aria-hidden="true" />
+                          )}
+                          Entrega: {order.deliverySlotLabel || (order.deliverySlot === "morning" ? "Mañana" : "Tarde")}
+                        </span>
+                      </div>
+                    )}
                     {showZone && (
                       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                         {zone ? (

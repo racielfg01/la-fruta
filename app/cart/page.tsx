@@ -6,6 +6,11 @@ import { Header } from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useCartStore } from "@/lib/store";
+import { useAuthStore } from "@/lib/auth-context";
+import { useWaitlistStore } from "@/lib/waitlist-store";
+import { CartWaitlist } from "@/components/cart-waitlist";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BellPlus, ShoppingBag as ShoppingBagIcon } from "lucide-react";
 import { useCurrency } from "@/lib/currency";
 import { useCurrencyStore } from "@/lib/currency-store";
 import { displayProductCupPrice, effectiveCupPrice, effectiveMargin } from "@/lib/price-margin";
@@ -42,7 +47,26 @@ export default function CartPage() {
   const freeShippingMin = useSettingsStore((s) => s.settings.freeShippingMin) || 0;
   const router = useRouter();
   const [isImportingShared, setIsImportingShared] = useState(false);
+  const [activeTab, setActiveTab] = useState<"cart" | "waitlist">("cart");
   const sharedHandledRef = useRef(false);
+  const waitlistUserId = useAuthStore((state) =>
+    state.isAuthenticated ? state.user?.id ?? null : null
+  );
+  const loadWaitlist = useWaitlistStore((state) => state.load);
+  const waitlistItems = useWaitlistStore((state) => state.items);
+
+  // La pestaña de espera necesita sesión: se carga al entrar en ella y al
+  // cambiar de usuario; al cerrar sesión se vacía para no mostrar la de otro.
+  useEffect(() => {
+    if (waitlistUserId) void loadWaitlist();
+    else useWaitlistStore.getState().clearLocal();
+  }, [waitlistUserId, loadWaitlist]);
+
+  useEffect(() => {
+    if (activeTab === "waitlist" && waitlistUserId) {
+      void loadWaitlist({ force: true });
+    }
+  }, [activeTab, waitlistUserId, loadWaitlist]);
 
   useEffect(() => {
     if (sharedHandledRef.current) return;
@@ -262,7 +286,7 @@ export default function CartPage() {
     );
   }
 
-  if (items.length === 0) {
+  if (items.length === 0 && waitlistItems.length === 0) {
     return (
       <div className="min-h-screen bg-background">
         <Header />
@@ -300,11 +324,64 @@ export default function CartPage() {
             Mi carrito
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {items.length} {items.length === 1 ? "producto" : "productos"} en tu
-            pedido
+            {items.length > 0
+              ? `${items.length} ${items.length === 1 ? "producto" : "productos"} en tu pedido`
+              : "Nada en el carrito todavía"}
           </p>
         </div>
 
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) =>
+            setActiveTab(value === "waitlist" ? "waitlist" : "cart")
+          }
+          className="gap-6"
+        >
+          <TabsList className="w-full sm:w-auto">
+            <TabsTrigger value="cart" className="gap-1.5">
+              <ShoppingBagIcon className="h-4 w-4" />
+              Carrito
+              {items.length > 0 && (
+                <span className="rounded-full bg-primary/10 px-1.5 text-[10px] font-semibold text-primary tabular-nums">
+                  {items.length}
+                </span>
+              )}
+            </TabsTrigger>
+            <TabsTrigger value="waitlist" className="gap-1.5">
+              <BellPlus className="h-4 w-4" />
+              Lista de espera
+              {waitlistItems.length > 0 && (
+                <span className="rounded-full bg-primary/10 px-1.5 text-[10px] font-semibold text-primary tabular-nums">
+                  {waitlistItems.length}
+                </span>
+              )}
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="waitlist">
+            <CartWaitlist />
+          </TabsContent>
+
+          <TabsContent value="cart">
+        {items.length === 0 ? (
+          <div className="overflow-hidden rounded-xl border bg-card">
+            <div className="flex flex-col items-center px-6 py-14 text-center">
+              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-muted">
+                <ShoppingBag className="h-7 w-7 text-muted-foreground" />
+              </div>
+              <h2 className="text-base font-semibold">Tu carrito está vacío</h2>
+              <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+                Aún no has agregado productos. Explora nuestra selección de
+                frutas frescas.
+              </p>
+              <Button asChild className="mt-5">
+                <Link href="/#products">
+                  Explorar productos <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
+              </Button>
+            </div>
+          </div>
+        ) : (
         <div className="grid gap-6 lg:grid-cols-[1fr_360px] lg:gap-8">
           {/* Columna izquierda — productos */}
           <section className="overflow-hidden rounded-xl border bg-card">
@@ -537,9 +614,13 @@ export default function CartPage() {
             </div>
           </aside>
         </div>
+        )}
+          </TabsContent>
+        </Tabs>
       </main>
 
       {/* Barra inferior fija en móvil */}
+      {activeTab === "cart" && items.length > 0 && (
       <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 backdrop-blur lg:hidden">
         <div className="container mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0">
@@ -560,6 +641,7 @@ export default function CartPage() {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

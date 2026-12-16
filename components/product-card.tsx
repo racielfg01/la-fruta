@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Plus, Check } from "lucide-react";
+import { Plus, Check, BellPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,7 @@ import { useCurrency } from "@/lib/currency";
 import { optimizedImageUrl } from "@/lib/image";
 import { effectiveCupPrice, displayProductCupPrice } from "@/lib/price-margin";
 import { useMarginConfig } from "@/lib/use-price-margin";
+import { useIsWaiting, useWaitlistStore } from "@/lib/waitlist-store";
 
 interface ProductCardProps {
   product: Product;
@@ -22,6 +23,8 @@ interface ProductCardProps {
 
 export function ProductCard({ product, compact = false }: ProductCardProps) {
   const addItem = useCartStore((state) => state.addItem);
+  const isWaiting = useIsWaiting(product.id);
+  const addToWaitlist = useWaitlistStore((s) => s.add);
   const [added, setAdded] = useState(false);
   const { defaultCurrency, currencies, formatPrice, convertPrice } = useCurrency();
   const cupCurrency = currencies.find(c => c.code === 'CUP');
@@ -113,12 +116,32 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
           </div>
           <Button
             size="sm"
-            onClick={handleAddToCart}
-            disabled={!product.inStock || added}
-            aria-label={`Añadir ${product.name} al carrito`}
+            variant={product.inStock ? "default" : "outline"}
+            onClick={() => {
+              if (!product.inStock) {
+                void addToWaitlist(product);
+                return;
+              }
+              handleAddToCart();
+            }}
+            disabled={product.inStock ? added : isWaiting}
+            aria-label={
+              product.inStock
+                ? `Añadir ${product.name} al carrito`
+                : `Avisarme cuando ${product.name} vuelva a estar disponible`
+            }
             className={cn("gap-1", compact && "h-9 w-9 shrink-0 p-0")}
           >
-            {added ? (
+            {!product.inStock ? (
+              isWaiting ? (
+                <Check className="h-4 w-4" />
+              ) : (
+                <>
+                  <BellPlus className="h-4 w-4" />
+                  {!compact && "Avísame"}
+                </>
+              )
+            ) : added ? (
               <>
                 <Check className="h-4 w-4" />
                 {!compact && "Añadido"}

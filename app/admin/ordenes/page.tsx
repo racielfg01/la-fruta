@@ -47,6 +47,9 @@ import {
 import { formatOrderDate } from "@/lib/order-dates";
 import { useOrderMoney } from "@/lib/use-order-money";
 import { useCurrency } from "@/lib/currency";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AdminWaitlist } from "@/components/admin-waitlist";
+import { BellPlus, ListOrdered } from "lucide-react";
 
 export default function OrdersPage() {
   const { orders, users, deliveryZones, updateOrderStatus, updatePaymentStatus } = useAdminStore();
@@ -57,6 +60,7 @@ export default function OrdersPage() {
     cupCurrency,
   } = useOrderMoney();
 
+  const [activeTab, setActiveTab] = useState<"orders" | "waitlist">("orders");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [paymentFilter, setPaymentFilter] = useState<string>("all");
@@ -254,6 +258,35 @@ export default function OrdersPage() {
             Visualiza y administra todas las órdenes del sistema
           </p>
         </div>
+
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) =>
+            setActiveTab(value === "waitlist" ? "waitlist" : "orders")
+          }
+          className="gap-6"
+        >
+          <TabsList className="w-full sm:w-auto">
+            <TabsTrigger value="orders" className="gap-1.5">
+              <ListOrdered className="h-4 w-4" />
+              Órdenes
+              {stats.total > 0 && (
+                <span className="rounded-full bg-primary/10 px-1.5 text-[10px] font-semibold text-primary tabular-nums">
+                  {stats.total}
+                </span>
+              )}
+            </TabsTrigger>
+            <TabsTrigger value="waitlist" className="gap-1.5">
+              <BellPlus className="h-4 w-4" />
+              Órdenes en espera
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="waitlist">
+            <AdminWaitlist />
+          </TabsContent>
+
+          <TabsContent value="orders">
 
         {/* Stats */}
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
@@ -557,6 +590,9 @@ export default function OrdersPage() {
             </div>
           </div>
         )}
+
+          </TabsContent>
+        </Tabs>
 
         <OrderDetailDialog
           order={viewingOrder}

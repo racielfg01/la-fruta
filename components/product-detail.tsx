@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { useCartStore, availableStock } from "@/lib/store";
+import { useIsWaiting, useWaitlistStore } from "@/lib/waitlist-store";
 import { ProductCard } from "@/components/product-card";
 import { Product } from "@/lib/store";
 import { useCurrency } from "@/lib/currency";
@@ -24,6 +25,7 @@ import {
   MapPin,
   Truck,
   Leaf,
+  BellPlus,
 } from "lucide-react";
 
 interface ProductDetailProps {
@@ -51,6 +53,8 @@ export function ProductDetail({ product, related }: ProductDetailProps) {
     currencyDiscount,
   );
   const userLocation = useCartStore((state) => state.userLocation);
+  const isWaiting = useIsWaiting(product.id);
+  const addToWaitlist = useWaitlistStore((s) => s.add);
 
   // Stock efectivo en la ubicación del cliente (coherente con el filtrado de /).
   const stock = availableStock(userLocation, product);
@@ -236,6 +240,33 @@ export function ProductDetail({ product, related }: ProductDetailProps) {
                 )}
               </Button>
             </div>
+
+            {!inStock && (
+              <div className="mt-3">
+                <Button
+                  size="lg"
+                  variant={isWaiting ? "outline" : "default"}
+                  className="h-11 w-full gap-2 sm:w-auto"
+                  onClick={() => void addToWaitlist(product, quantity)}
+                  disabled={isWaiting}
+                >
+                  {isWaiting ? (
+                    <>
+                      <Check className="h-5 w-5" />
+                      En tu lista de espera
+                    </>
+                  ) : (
+                    <>
+                      <BellPlus className="h-5 w-5" />
+                      Avísame cuando vuelva
+                    </>
+                  )}
+                </Button>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Te avisaremos cuando este producto vuelva a estar disponible.
+                </p>
+              </div>
+            )}
           </div>
         </div>
 

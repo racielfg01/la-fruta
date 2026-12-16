@@ -102,6 +102,10 @@ export interface Order {
   paymentStatus: "pending" | "paid" | "refunded";
   deliveryAddress: string;
   deliveryNotes: string;
+  /** Franja de entrega guardada: "morning" | "afternoon" ("" = sin franja). */
+  deliverySlot?: string;
+  /** Etiqueta legible de la franja ("Mañana"/"Tarde"). */
+  deliverySlotLabel?: string;
   currencyCode: string;
   zoneId: string;
   cancelReason?: string;

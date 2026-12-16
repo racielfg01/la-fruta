@@ -34,6 +34,8 @@ import {
 } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCartStore, Product, availableStock } from "@/lib/store";
+import { useIsWaiting, useWaitlistStore } from "@/lib/waitlist-store";
+import { useAuthStore } from "@/lib/auth-context";
 import { useCurrency } from "@/lib/currency";
 import { useCurrencyStore, useSelectedCurrency } from "@/lib/currency-store";
 import { optimizedImageUrl } from "@/lib/image";
@@ -65,6 +67,7 @@ import {
   ArrowUpDown,
   Sparkles,
   Loader2,
+  BellPlus,
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
@@ -182,6 +185,17 @@ export function StoreView({
 
   const addItem = useCartStore((state) => state.addItem);
   const items = useCartStore((state) => state.items);
+  const loadWaitlist = useWaitlistStore((state) => state.load);
+  const waitlistUserId = useAuthStore((state) =>
+    state.isAuthenticated ? state.user?.id ?? null : null
+  );
+
+  // La lista de espera se marca en las tarjetas («En espera»): se carga una
+  // vez por sesión y se vacía al cerrar sesión.
+  useEffect(() => {
+    if (waitlistUserId) void loadWaitlist();
+    else useWaitlistStore.getState().clearLocal();
+  }, [waitlistUserId, loadWaitlist]);
   const userLocation = useCartStore((state) => state.userLocation);
   const setUserLocation = useCartStore((state) => state.setUserLocation);
   const [locationDialogOpen, setLocationDialogOpen] = useState(false);
@@ -1243,6 +1257,8 @@ function MasonryCard({
   const cupCurrency = currencies.find((c) => c.code === "CUP");
   const marginCfg = useMarginConfig(product);
   const isFavorite = useCartStore((s) => s.favorites.some((f) => f.id === product.id));
+  const isWaiting = useIsWaiting(product.id);
+  const addToWaitlist = useWaitlistStore((s) => s.add);
 
   useEffect(() => {
     const isMobile = window.innerWidth < 640;
@@ -1351,33 +1367,54 @@ function MasonryCard({
 
           <Button
             size="sm"
+            variant={product.inStock ? "default" : "outline"}
             onClick={(e) => {
               e.preventDefault();
-              if (!product.inStock) return;
+              if (!product.inStock) {
+                void addToWaitlist(product);
+                return;
+              }
               const card = (e.currentTarget as HTMLElement).closest("[data-product-card]");
               const img = card?.querySelector("img") as HTMLElement | null;
               addItem(product, img ?? (e.currentTarget as HTMLElement));
             }}
-            disabled={!product.inStock}
-            aria-label={product.inStock ? `Agregar ${product.name} al carrito` : `${product.name} agotado`}
+            aria-label={
+              product.inStock
+                ? `Agregar ${product.name} al carrito`
+                : `Avisarme cuando ${product.name} vuelva a estar disponible`
+            }
             className={`h-9 w-full shrink-0 gap-1.5 rounded-lg px-2 text-[12px] font-semibold shadow-none transition-colors active:scale-[0.98] sm:h-8 sm:w-auto sm:self-start sm:rounded-md sm:px-2.5 sm:text-xs ${
               isInCart
                 ? "bg-emerald-600 text-white hover:bg-emerald-700"
                 : ""
+            } ${
+              !product.inStock && isWaiting
+                ? "border-emerald-600/40 text-emerald-700 dark:text-emerald-400"
+                : ""
             }`}
           >
-            {isInCart ? (
+            {!product.inStock ? (
+              isWaiting ? (
+                <>
+                  <Check className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                  <span>En espera</span>
+                </>
+              ) : (
+                <>
+                  <BellPlus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                  <span>Avísame</span>
+                </>
+              )
+            ) : isInCart ? (
               <>
                 <Check className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span>Añadido</span>
               </>
-            ) : product.inStock ? (
+            ) : (
               <>
                 <Plus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span>Agregar</span>
               </>
-            ) : (
-              <span className="text-[11px]">Agotado</span>
             )}
           </Button>
         </div>
@@ -1412,6 +1449,8 @@ function ProductCard({
   const cupCurrency = currencies.find((c) => c.code === "CUP");
   const marginCfg = useMarginConfig(product);
   const isFavorite = useCartStore((s) => s.favorites.some((f) => f.id === product.id));
+  const isWaiting = useIsWaiting(product.id);
+  const addToWaitlist = useWaitlistStore((s) => s.add);
   const displayPrice =
     cupCurrency && defaultCurrency
       ? formatPrice(
@@ -1515,31 +1554,52 @@ function ProductCard({
           </div>
           <Button
             size="sm"
+            variant={product.inStock ? "default" : "outline"}
             onClick={(e) => {
               e.preventDefault();
-              if (!product.inStock) return;
+              if (!product.inStock) {
+                void addToWaitlist(product);
+                return;
+              }
               const card = (e.currentTarget as HTMLElement).closest("[data-product-card]");
               const img = card?.querySelector("img") as HTMLElement | null;
               addItem(product, img ?? (e.currentTarget as HTMLElement));
             }}
-            disabled={!product.inStock}
-            aria-label={product.inStock ? `Agregar ${product.name} al carrito` : `${product.name} agotado`}
+            aria-label={
+              product.inStock
+                ? `Agregar ${product.name} al carrito`
+                : `Avisarme cuando ${product.name} vuelva a estar disponible`
+            }
             className={`h-9 w-full shrink-0 gap-1.5 rounded-lg px-2 text-[12px] font-semibold shadow-none transition-colors active:scale-[0.98] sm:h-8 sm:w-auto sm:self-start sm:rounded-md sm:px-2.5 sm:text-xs ${
               isInCart ? "bg-emerald-600 text-white hover:bg-emerald-700" : ""
+            } ${
+              !product.inStock && isWaiting
+                ? "border-emerald-600/40 text-emerald-700 dark:text-emerald-400"
+                : ""
             }`}
           >
-            {isInCart ? (
+            {!product.inStock ? (
+              isWaiting ? (
+                <>
+                  <Check className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                  <span>En espera</span>
+                </>
+              ) : (
+                <>
+                  <BellPlus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                  <span>Avísame</span>
+                </>
+              )
+            ) : isInCart ? (
               <>
                 <Check className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span>Añadido</span>
               </>
-            ) : product.inStock ? (
+            ) : (
               <>
                 <Plus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span>Agregar</span>
               </>
-            ) : (
-              <span className="text-[11px]">Agotado</span>
             )}
           </Button>
         </div>

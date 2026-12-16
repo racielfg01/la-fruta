@@ -57,6 +57,7 @@ import {
   FileText,
   Bookmark,
   Plus,
+  Clock,
 } from "lucide-react";
 import { useMemo } from "react";
 import Link from "next/link";
@@ -91,6 +92,7 @@ import {
   receiptFileError,
   receiptUploadErrorMessage,
 } from "@/lib/receipt";
+import { DELIVERY_SLOTS, deliverySlotLabel } from "@/lib/delivery-slot";
 
 // -------------------------------
 // Tipos de pago
@@ -413,6 +415,7 @@ export default function CheckoutPage() {
   const [alias, setAlias] = useState("");
   const [zone, setZone] = useState("");
   const [deliveryNotes, setDeliveryNotes] = useState("");
+  const [deliverySlot, setDeliverySlot] = useState<string>("");
 
   // Contacto
   const [formData, setFormData] = useState({
@@ -784,6 +787,8 @@ export default function CheckoutPage() {
     if (!selectedZoneId) errors.zone = "Selecciona una zona de envío";
     if (!address.trim())
       errors.address = "La dirección de entrega es obligatoria";
+    if (!deliverySlot)
+      errors.slot = "Elige una franja de entrega (Mañana o Tarde)";
     if (!formData.name.trim())
       errors.name = "El nombre completo es obligatorio";
     if (!formData.phone.trim())
@@ -807,6 +812,7 @@ export default function CheckoutPage() {
       setTouchedFields({
         zone: true,
         address: true,
+        slot: true,
         name: true,
         phone: true,
         carnet: true,
@@ -873,6 +879,7 @@ export default function CheckoutPage() {
         paymentMethod: selectedOption.kind,
         deliveryAddress,
         deliveryNotes: deliveryNotes.trim(),
+        deliverySlot,
         currencyCode: selectedCurrency.code,
         zoneId: selectedZone.id,
         municipalityId: userLocation?.municipality,
@@ -1099,6 +1106,73 @@ export default function CheckoutPage() {
                   {touchedFields.address && fieldErrors.address && (
                     <p className="flex items-center gap-1 text-xs text-destructive">
                       <AlertCircle className="h-3 w-3" /> {fieldErrors.address}
+                    </p>
+                  )}
+                </div>
+
+                {/* Franja de entrega: obligatoria, se guarda con el pedido */}
+                <div className="space-y-2">
+                  <Label id="delivery-slot-label">
+                    Franja de entrega <span className="text-destructive">*</span>
+                  </Label>
+                  <RadioGroup
+                    aria-labelledby="delivery-slot-label"
+                    value={deliverySlot}
+                    onValueChange={(v) => {
+                      setDeliverySlot(v);
+                      clearFieldError("slot");
+                    }}
+                    className="grid grid-cols-2 gap-2.5"
+                  >
+                    {DELIVERY_SLOTS.map((slot) => {
+                      const inputId = `delivery-slot-${slot.value}`;
+                      const selected = deliverySlot === slot.value;
+                      return (
+                        <label
+                          key={slot.value}
+                          htmlFor={inputId}
+                          className={`relative flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 ${
+                            selected
+                              ? "border-primary bg-primary/5 ring-1 ring-primary/30"
+                              : "border-border hover:border-primary/40 hover:bg-muted/30"
+                          }`}
+                        >
+                          <RadioGroupItem
+                            id={inputId}
+                            value={slot.value}
+                            className="sr-only"
+                          />
+                          <span
+                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted/60 ${
+                              selected ? "text-primary" : "text-muted-foreground"
+                            }`}
+                          >
+                            <Clock className="h-4 w-4" />
+                          </span>
+                          <span className="flex min-w-0 flex-col">
+                            <span className="text-sm font-semibold leading-tight">
+                              {slot.label}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {slot.hint}
+                            </span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </RadioGroup>
+                  {fieldErrors.slot ? (
+                    <p className="flex items-center gap-1 text-xs text-destructive">
+                      <AlertCircle className="h-3 w-3" /> {fieldErrors.slot}
+                    </p>
+                  ) : deliverySlot ? (
+                    <p className="text-xs text-muted-foreground">
+                      Entregamos tu pedido en la franja de{" "}
+                      {deliverySlotLabel(deliverySlot).toLowerCase()}.
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      Elige cuándo prefieres recibir tu pedido.
                     </p>
                   )}
                 </div>
@@ -1967,6 +2041,14 @@ export default function CheckoutPage() {
                     <MapPin className="h-3 w-3" /> Entregar en
                   </p>
                   <p className="mt-0.5 line-clamp-2 text-sm">{address}</p>
+                  {deliverySlot && (
+                    <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                      <Clock className="h-3 w-3" /> Franja:{" "}
+                      <span className="font-medium text-foreground">
+                        {deliverySlotLabel(deliverySlot)}
+                      </span>
+                    </p>
+                  )}
                 </div>
               )}
 

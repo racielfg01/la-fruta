@@ -12,6 +12,7 @@ import {
   type PaymentMethodRecord,
 } from "@/lib/payment-methods";
 import { orderDates } from "@/lib/order-dates";
+import { deliverySlotLabel, normalizeDeliverySlot } from "@/lib/delivery-slot";
 import { isValidBirthDate, normalizeBirthDate } from "@/lib/birthdays";
 import { convertOfferPrice, offerCurrencyCode } from "@/lib/offer-currency";
 import {
@@ -123,6 +124,8 @@ export interface CreateOrderInput {
   paymentMethod?: string;
   deliveryAddress: string;
   deliveryNotes?: string;
+  /** Franja elegida en el checkout: "morning" | "afternoon" (vacío = sin franja). */
+  deliverySlot?: string;
   currencyCode: string;
   zoneId: string;
   municipalityId?: string;
@@ -442,6 +445,7 @@ export async function createOrderAction(
         payment_status: 'pending',
         delivery_address: orderData.deliveryAddress,
         delivery_notes: orderData.deliveryNotes || '',
+        delivery_slot: normalizeDeliverySlot(orderData.deliverySlot),
         currency_code: orderData.currencyCode,
         zone_id: orderData.zoneId,
         delivery_municipality: orderData.municipalityId || '',
@@ -572,6 +576,8 @@ async function loadOrders(userId: string) {
         paymentStatus: order.payment_status,
         deliveryAddress: order.delivery_address,
         deliveryNotes: order.delivery_notes || '',
+        deliverySlot: order.delivery_slot || '',
+        deliverySlotLabel: deliverySlotLabel(order.delivery_slot),
         currencyCode: order.currency_code || 'CUP',
         zoneId: order.zone_id || '',
         cancelReason: order.cancel_reason || '',

@@ -25,15 +25,31 @@ export interface StockAlertsResult {
   error?: string;
 }
 
-function mapAlert(record: any, inStock: boolean): StockAlertItem {
+interface ProductSnapshot {
+  inStock: boolean;
+  name: string;
+  image: string;
+  unit: string;
+  price: number;
+  priceMargin: number | null;
+}
+
+function mapAlert(
+  record: any,
+  snapshot: ProductSnapshot | undefined
+): StockAlertItem {
   return {
     id: record.id,
     productId: record.product_id,
-    productName: record.product_name || "",
+    productName: snapshot?.name || record.product_name || "",
     quantity: Number(record.quantity) || 1,
     status: record.status || STOCK_ALERT_WAITING,
     createdAt: toIsoDate(record.created),
-    inStock,
+    inStock: snapshot?.inStock === true,
+    image: snapshot?.image || "",
+    unit: snapshot?.unit || "",
+    price: snapshot?.price || 0,
+    priceMargin: snapshot?.priceMargin ?? null,
   };
 }
 
@@ -41,8 +57,8 @@ function mapAlert(record: any, inStock: boolean): StockAlertItem {
 async function stockByProductId(
   pb: any,
   productIds: string[]
-): Promise<Map<string, { inStock: boolean; name: string }>> {
-  const map = new Map<string, { inStock: boolean; name: string }>();
+): Promise<Map<string, ProductSnapshot>> {
+  const map = new Map<string, ProductSnapshot>();
   const clean = Array.from(new Set(productIds.filter(Boolean)));
   if (clean.length === 0) return map;
   const filter = clean.map((id) => `id="${id.replace(/"/g, "")}"`).join(" || ");
@@ -54,6 +70,13 @@ async function stockByProductId(
       inStock:
         product.in_stock !== false && (Number(product.stock) || 0) > 0,
       name: product.name || "",
+      image: product.image || "",
+      unit: product.unit || "",
+      price: Number(product.price) || 0,
+      priceMargin:
+        product.price_margin != null && product.price_margin !== ""
+          ? Number(product.price_margin)
+          : null,
     });
   }
   return map;
@@ -85,7 +108,7 @@ export async function getMyStockAlertsAction(
       records.map((record: any) => String(record.product_id))
     );
     const items = records.map((record: any) =>
-      mapAlert(record, stock.get(String(record.product_id))?.inStock === true)
+      mapAlert(record, stock.get(String(record.product_id)))
     );
     return { ok: true, items };
   } catch {
@@ -105,7 +128,15 @@ export interface AddStockAlertResult {
  * (con tope), en vez de crear una fila repetida.
  */
 export async function addStockAlertAction(
-  input: { productId: string; quantity?: number },
+  input: {
+    productId: string;
+    quantity?: number;
+    /**
+     * `add` (por defecto) suma a la cantidad ya apuntada; `set` fija la
+     * cantidad exacta que eligió el cliente en el diálogo.
+     */
+    mode?: "add" | "set";
+  },
   token: string
 ): Promise<AddStockAlertResult> {
   let userId: string;
@@ -122,6 +153,7 @@ export async function addStockAlertAction(
   const productId = String(input.productId || "").trim();
   if (!productId) return { success: false, error: "Producto no válido." };
   const quantity = normalizeStockAlertQuantity(input.quantity);
+  const mode = input.mode === "set" ? "set" : "add";
 
   try {
     const pb = await getAdminPB();
@@ -147,9 +179,10 @@ export async function addStockAlertAction(
     });
     if (existing.length > 0) {
       const record = existing[0];
-      const nextQuantity = normalizeStockAlertQuantity(
-        (Number(record.quantity) || 1) + quantity
-      );
+      const nextQuantity =
+        mode === "set"
+          ? quantity
+          : normalizeStockAlertQuantity((Number(record.quantity) || 1) + quantity);
       await pb.collection("stock_alerts").update(record.id, {
         quantity: nextQuantity,
         product_name: (product as any).name || record.product_name || "",
@@ -249,6 +282,10 @@ export async function getAdminStockAlertsAction(
       status: record.status || STOCK_ALERT_WAITING,
       createdAt: toIsoDate(record.created),
       inStock: stock.get(String(record.product_id))?.inStock === true,
+      image: stock.get(String(record.product_id))?.image || "",
+      unit: stock.get(String(record.product_id))?.unit || "",
+      price: stock.get(String(record.product_id))?.price || 0,
+      priceMargin: stock.get(String(record.product_id))?.priceMargin ?? null,
     }));
     return { ok: true, groups: groupStockAlerts(raw) };
   } catch {

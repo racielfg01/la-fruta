@@ -54,7 +54,7 @@ export function ProductDetail({ product, related }: ProductDetailProps) {
   );
   const userLocation = useCartStore((state) => state.userLocation);
   const isWaiting = useIsWaiting(product.id);
-  const addToWaitlist = useWaitlistStore((s) => s.add);
+  const requestWaitlist = useWaitlistStore((s) => s.requestAdd);
 
   // Stock efectivo en la ubicación del cliente (coherente con el filtrado de /).
   const stock = availableStock(userLocation, product);
@@ -247,13 +247,12 @@ export function ProductDetail({ product, related }: ProductDetailProps) {
                   size="lg"
                   variant={isWaiting ? "outline" : "default"}
                   className="h-11 w-full gap-2 sm:w-auto"
-                  onClick={() => void addToWaitlist(product, quantity)}
-                  disabled={isWaiting}
+                  onClick={() => requestWaitlist(product)}
                 >
                   {isWaiting ? (
                     <>
                       <Check className="h-5 w-5" />
-                      En tu lista de espera
+                      En tu lista de espera · cambiar cantidad
                     </>
                   ) : (
                     <>
@@ -321,6 +320,7 @@ export function ProductDetail({ product, related }: ProductDetailProps) {
           </div>
         </div>
       )}
+
     </div>
   );
 }

@@ -21,6 +21,11 @@ export interface StockAlertItem {
   createdAt: string;
   /** Disponibilidad actual del producto, para pintar el estado en la lista. */
   inStock: boolean;
+  /** Datos vivos del producto para mostrar imagen y precio en la lista. */
+  image: string;
+  unit: string;
+  price: number;
+  priceMargin: number | null;
 }
 
 export interface StockAlertGroup {
@@ -41,6 +46,10 @@ export interface RawStockAlert {
   status: string;
   createdAt: string;
   inStock: boolean;
+  image?: string;
+  unit?: string;
+  price?: number;
+  priceMargin?: number | null;
 }
 
 /** Cantidad saneada: entero entre 1 y el tope. */
@@ -72,6 +81,10 @@ export function groupStockAlerts(alerts: RawStockAlert[]): StockAlertGroup[] {
       status: alert.status,
       createdAt: alert.createdAt,
       inStock: alert.inStock,
+      image: alert.image || "",
+      unit: alert.unit || "",
+      price: Number(alert.price) || 0,
+      priceMargin: alert.priceMargin ?? null,
     });
     byUser.set(alert.userId, group);
   }

@@ -1258,7 +1258,7 @@ function MasonryCard({
   const marginCfg = useMarginConfig(product);
   const isFavorite = useCartStore((s) => s.favorites.some((f) => f.id === product.id));
   const isWaiting = useIsWaiting(product.id);
-  const addToWaitlist = useWaitlistStore((s) => s.add);
+  const requestWaitlist = useWaitlistStore((s) => s.requestAdd);
 
   useEffect(() => {
     const isMobile = window.innerWidth < 640;
@@ -1371,7 +1371,7 @@ function MasonryCard({
             onClick={(e) => {
               e.preventDefault();
               if (!product.inStock) {
-                void addToWaitlist(product);
+                requestWaitlist(product);
                 return;
               }
               const card = (e.currentTarget as HTMLElement).closest("[data-product-card]");
@@ -1450,7 +1450,7 @@ function ProductCard({
   const marginCfg = useMarginConfig(product);
   const isFavorite = useCartStore((s) => s.favorites.some((f) => f.id === product.id));
   const isWaiting = useIsWaiting(product.id);
-  const addToWaitlist = useWaitlistStore((s) => s.add);
+  const requestWaitlist = useWaitlistStore((s) => s.requestAdd);
   const displayPrice =
     cupCurrency && defaultCurrency
       ? formatPrice(
@@ -1558,7 +1558,7 @@ function ProductCard({
             onClick={(e) => {
               e.preventDefault();
               if (!product.inStock) {
-                void addToWaitlist(product);
+                requestWaitlist(product);
                 return;
               }
               const card = (e.currentTarget as HTMLElement).closest("[data-product-card]");

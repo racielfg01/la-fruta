@@ -13,6 +13,10 @@ import {
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { ProductImage } from "@/components/product-image";
+import { useCurrency } from "@/lib/currency";
+import { displayProductCupPrice } from "@/lib/price-margin";
+import { useMarginConfig } from "@/lib/use-price-margin";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
@@ -30,6 +34,16 @@ import { cn } from "@/lib/utils";
  */
 export function AdminWaitlist() {
   const token = useAuthStore((s) => s.token);
+  const { defaultCurrency, currencies, formatPrice, convertPrice } = useCurrency();
+  const cupCurrency = currencies.find((c) => c.code === "CUP");
+  const formatCup = (amount: number) => {
+    if (!cupCurrency || !defaultCurrency) {
+      return formatPrice(amount, defaultCurrency || cupCurrency);
+    }
+    return formatPrice(convertPrice(amount, cupCurrency, defaultCurrency), defaultCurrency);
+  };
+  const currencyDiscount = Number((defaultCurrency as any)?.discountPercent) || 0;
+  const globalMargin = useMarginConfig().globalMargin;
   const [groups, setGroups] = useState<StockAlertGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -225,14 +239,39 @@ export function AdminWaitlist() {
                       key={item.id}
                       className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
                     >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">
-                          {item.productName || "Producto"}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {item.quantity} unidad{item.quantity !== 1 && "es"} ·{" "}
-                          {formatOrderDate(item.createdAt)}
-                        </p>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-md bg-muted">
+                          <ProductImage
+                            image={item.image || ""}
+                            alt={item.productName || "Producto"}
+                            width={96}
+                            sizes="48px"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium">
+                            {item.productName || "Producto"}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {item.quantity} unidad{item.quantity !== 1 && "es"}
+                            {item.price > 0 && (
+                              <>
+                                {" · "}
+                                {formatCup(
+                                  displayProductCupPrice(
+                                    item.price,
+                                    { globalMargin, productMargin: item.priceMargin ?? null },
+                                    defaultCurrency?.code,
+                                    currencyDiscount
+                                  )
+                                )}
+                                {item.unit ? ` / ${item.unit}` : ""}
+                              </>
+                            )}
+                            {" · "}
+                            {formatOrderDate(item.createdAt)}
+                          </p>
+                        </div>
                       </div>
                       <div className="flex items-center gap-2">
                         <span

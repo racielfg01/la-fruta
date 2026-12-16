@@ -24,7 +24,7 @@ interface ProductCardProps {
 export function ProductCard({ product, compact = false }: ProductCardProps) {
   const addItem = useCartStore((state) => state.addItem);
   const isWaiting = useIsWaiting(product.id);
-  const addToWaitlist = useWaitlistStore((s) => s.add);
+  const requestWaitlist = useWaitlistStore((s) => s.requestAdd);
   const [added, setAdded] = useState(false);
   const { defaultCurrency, currencies, formatPrice, convertPrice } = useCurrency();
   const cupCurrency = currencies.find(c => c.code === 'CUP');
@@ -119,7 +119,7 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
             variant={product.inStock ? "default" : "outline"}
             onClick={() => {
               if (!product.inStock) {
-                void addToWaitlist(product);
+                requestWaitlist(product);
                 return;
               }
               handleAddToCart();

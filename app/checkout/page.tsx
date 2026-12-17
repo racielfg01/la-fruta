@@ -85,7 +85,7 @@ import { currencySavingForItems } from "@/lib/usd-saving";
 import { planSaveAddress } from "@/lib/saved-addresses";
 import { ProductImage } from "@/components/product-image";
 import SavingHint from "@/components/saving-hint";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { useUploadThing } from "@/lib/uploadthing";
 import {
   isReceiptImage,

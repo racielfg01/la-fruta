@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Loader2, Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { createPurchaseAction } from "@/app/actions/suppliers";
 import { Button } from "@/components/ui/button";
 import {

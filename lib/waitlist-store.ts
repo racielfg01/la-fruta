@@ -1,7 +1,6 @@
 "use client";
 
 import { create } from "zustand";
-import { toast } from "sonner";
 import { useAuthStore } from "./auth-context";
 import {
   addStockAlertAction,
@@ -9,6 +8,12 @@ import {
   removeStockAlertAction,
 } from "@/app/actions/stock-alerts";
 import { normalizeStockAlertQuantity, type StockAlertItem } from "./stock-alerts";
+import { toast } from "./toast";
+
+/** Aviso al cliente sin cargar sonner en este módulo (ver lib/toast). */
+function notify(kind: "success" | "error", message: string): void {
+  toast[kind](message);
+}
 
 /** Producto para el que se está eligiendo cantidad antes de apuntarlo. */
 export interface WaitlistProduct {
@@ -126,7 +131,7 @@ export const useWaitlistStore = create<WaitlistState>()((set, get) => ({
   add: async (product, quantity = 1, mode: "add" | "set" = "add") => {
     const { token, isAuthenticated } = useAuthStore.getState();
     if (!isAuthenticated || !token) {
-      toast.error("Inicia sesión para avisarte cuando vuelva a estar disponible.");
+      notify("error", "Inicia sesión para avisarte cuando vuelva a estar disponible.");
       return false;
     }
 
@@ -138,7 +143,7 @@ export const useWaitlistStore = create<WaitlistState>()((set, get) => ({
         token
       );
       if (!result.success) {
-        toast.error(result.error || "No se pudo guardar en la lista de espera.");
+        notify("error", result.error || "No se pudo guardar en la lista de espera.");
         return false;
       }
 
@@ -155,19 +160,21 @@ export const useWaitlistStore = create<WaitlistState>()((set, get) => ({
               : item
           ),
         });
-        toast.success(
+        notify(
+          "success",
           `${product.name}: ahora esperas ${nextQuantity} unidad(es).`
         );
       } else {
         // La fila real la crea el servidor; se refleja al recargar la lista.
         await get().load({ force: true });
-        toast.success(
+        notify(
+          "success",
           `Te avisaremos cuando ${product.name} vuelva a estar disponible.`
         );
       }
       return true;
     } catch {
-      toast.error("No se pudo guardar en la lista de espera.");
+      notify("error", "No se pudo guardar en la lista de espera.");
       return false;
     }
   },
@@ -182,9 +189,9 @@ export const useWaitlistStore = create<WaitlistState>()((set, get) => ({
     }));
     if (!result.success) {
       set({ items: previous });
-      toast.error("No se pudo quitar de la lista de espera.");
+      notify("error", "No se pudo quitar de la lista de espera.");
     } else {
-      toast.success("Quitado de la lista de espera.");
+      notify("success", "Quitado de la lista de espera.");
     }
   },
 }));

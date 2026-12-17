@@ -40,7 +40,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 
 export default function NotificacionesPage() {
   const token = useAuthStore((s) => s.token);

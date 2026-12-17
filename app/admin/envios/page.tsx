@@ -56,7 +56,7 @@ import {
   CheckCircle2,
   XCircle,
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { useCurrency } from "@/lib/currency";
 import { getPublicLocations } from "@/app/actions/public";
 import { applyDeliveryZoneImportAction } from "@/app/actions/admin";

@@ -86,7 +86,7 @@ import { PaginationBar } from "@/components/pagination-bar";
 import { useCurrency } from "@/lib/currency";
 import { getPublicLocations } from "@/app/actions/public";
 import { getUnitsAction } from "@/app/actions/admin-extras";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 
 const emptyProduct: Omit<Product, "id"> = {
   name: "",

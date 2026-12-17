@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Slider } from "@/components/ui/slider";
 import {
   Select,
   SelectContent,
@@ -19,20 +18,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-  SheetClose,
-} from "@/components/ui/sheet";
-import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Checkbox } from "@/components/ui/checkbox";
 import { useCartStore, Product, availableStock } from "@/lib/store";
 import { useIsWaiting, useWaitlistStore } from "@/lib/waitlist-store";
 import { useAuthStore } from "@/lib/auth-context";
@@ -45,14 +35,41 @@ import { WHATSAPP_DISPLAY } from "@/lib/seo";
 import type { PublicOffer } from "@/lib/offers";
 import type { PublicStory } from "@/lib/stories";
 import { categoryIcon } from "@/lib/category-icons";
+import { getCategoryLabel } from "@/lib/category-labels";
 import dynamic from "next/dynamic";
+
+/**
+ * Módulos pesados que solo hacen falta cuando el usuario los abre: el panel de
+ * filtros (Radix Slider + Checkbox + Dialog) y el diálogo de zona. Se importan
+ * al pulsar, no en el primer render de la portada.
+ */
+type FiltersSheetModule = typeof import("@/components/store-filters-sheet");
+type LocationDialogModule = typeof import("@/components/location-dialog");
+
+/**
+ * Panel de filtros del sidebar de escritorio. Se carga como chunk aparte
+ * después de la hidratación: arrastra Radix Slider y Checkbox (~25 KB gzip)
+ * que no hacen falta para pintar el catálogo.
+ */
+const StoreFilterContent = dynamic(
+  () => import("@/components/store-filter-content").then((m) => m.StoreFilterContent),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="space-y-6" aria-hidden="true">
+        <div className="h-40 rounded-md bg-muted/50" />
+        <div className="h-24 rounded-md bg-muted/50" />
+        <div className="h-10 rounded-md bg-muted/50" />
+      </div>
+    ),
+  }
+);
 
 const OffersSection = dynamic(() => import("@/components/offers-section").then(m => m.OffersSection), {
   loading: () => <div className="border-t bg-muted/30 py-8"><div className="container mx-auto px-4 sm:px-6 lg:px-8"><div className="h-8 w-40 rounded bg-muted animate-pulse mb-4" /><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"><div className="h-72 rounded-xl bg-muted animate-pulse" /><div className="hidden h-72 rounded-xl bg-muted animate-pulse sm:block" /><div className="hidden h-72 rounded-xl bg-muted animate-pulse lg:block" /></div></div></div>,
 });
 import {
   Search,
-  SlidersHorizontal,
   Leaf,
   X,
   Plus,
@@ -81,18 +98,10 @@ const HomeStories = dynamic(() => import("@/components/home-stories").then(m => 
   ssr: false,
   loading: () => <div className="container mx-auto px-4 sm:px-6 lg:px-8"><div className="flex gap-4 overflow-hidden py-2">{Array.from({length:6}).map((_,i)=><div key={i} className="h-16 w-16 shrink-0 rounded-full bg-muted animate-pulse" />)}</div></div>,
 });
-import { LocationSelector } from "@/components/location-selector";
 import { SiteFooter } from "@/components/site-footer";
 import { SupportWhatsAppButton } from "@/components/support-whatsapp-button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-
-type SortOption = "default" | "price-asc" | "price-desc" | "name";
+import { SORT_LABELS, type SortOption } from "@/lib/store-sort";
+import { FiltersTrigger } from "@/components/filters-trigger";
 
 const categoryConfig: Record<
   string,
@@ -103,13 +112,6 @@ const categoryConfig: Record<
   Berries: { icon: Leaf, color: "text-pink-600", bgColor: "bg-pink-50" },
   Tropical: { icon: Leaf, color: "text-amber-600", bgColor: "bg-amber-50" },
   Melons: { icon: Leaf, color: "text-green-600", bgColor: "bg-green-50" },
-};
-
-const SORT_LABELS: Record<SortOption, string> = {
-  default: "Destacados",
-  "price-asc": "Precio: menor a mayor",
-  "price-desc": "Precio: mayor a menor",
-  name: "Nombre A-Z",
 };
 
 interface StoreViewProps {
@@ -199,6 +201,32 @@ export function StoreView({
   const userLocation = useCartStore((state) => state.userLocation);
   const setUserLocation = useCartStore((state) => state.setUserLocation);
   const [locationDialogOpen, setLocationDialogOpen] = useState(false);
+  const [FiltersSheetComponent, setFiltersSheetComponent] = useState<
+    FiltersSheetModule["StoreFiltersSheet"] | null
+  >(null);
+  const [LocationDialogComponent, setLocationDialogComponent] = useState<
+    LocationDialogModule["LocationDialog"] | null
+  >(null);
+
+  /** Abre los filtros y descarga su módulo la primera vez. */
+  const openFilters = () => {
+    setIsFiltersOpen(true);
+    if (!FiltersSheetComponent) {
+      void import("@/components/store-filters-sheet").then((m) =>
+        setFiltersSheetComponent(() => m.StoreFiltersSheet)
+      );
+    }
+  };
+
+  /** Abre el diálogo de zona y descarga su módulo la primera vez. */
+  const openLocationDialog = () => {
+    setLocationDialogOpen(true);
+    if (!LocationDialogComponent) {
+      void import("@/components/location-dialog").then((m) =>
+        setLocationDialogComponent(() => m.LocationDialog)
+      );
+    }
+  };
 
   const handleAddToCart = (product: Product, source?: HTMLElement | null) => {
     addItem(product);
@@ -207,7 +235,8 @@ export function StoreView({
 
   useEffect(() => {
     if (!locationPromptEnabled) return;
-    if (!userLocation) setLocationDialogOpen(true);
+    if (!userLocation) openLocationDialog();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userLocation, locationPromptEnabled]);
 
   useEffect(() => {
@@ -534,90 +563,32 @@ export function StoreView({
               </div>
 
               {/* Filtros */}
-              <Sheet open={isFiltersOpen} onOpenChange={setIsFiltersOpen}>
-                <SheetTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="relative h-11 shrink-0 gap-2"
-                  >
-                    <SlidersHorizontal className="h-4 w-4" />
-                    <span className="hidden sm:inline">Filtros</span>
-                    {activeFiltersCount > 0 && (
-                      <Badge className="absolute -right-1.5 -top-1.5 h-5 min-w-5 rounded-full px-1.5 text-xs">
-                        {activeFiltersCount}
-                      </Badge>
-                    )}
-                  </Button>
-                </SheetTrigger>
-                <SheetContent
-                  side="right"
-                  className="flex w-full max-w-sm flex-col p-0"
-                >
-                  <SheetHeader className="border-b p-5">
-                    <SheetTitle className="flex items-center justify-between">
-                      Filtros
-                      {hasActiveFilters && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={clearFilters}
-                          className="h-8 text-xs text-muted-foreground"
-                        >
-                          Limpiar
-                        </Button>
-                      )}
-                    </SheetTitle>
-                  </SheetHeader>
-
-                  <div className="flex-1 overflow-y-auto p-5">
-                    <div className="mb-6">
-                      <h4 className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        Ordenar por
-                      </h4>
-                      <Select
-                        value={sortBy}
-                        onValueChange={(v) => setSortBy(v as SortOption)}
-                      >
-                        <SelectTrigger className="h-11 w-full">
-                          <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {(Object.keys(SORT_LABELS) as SortOption[]).map(
-                            (key) => (
-                              <SelectItem key={key} value={key}>
-                                {SORT_LABELS[key]}
-                              </SelectItem>
-                            ),
-                          )}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <FilterContent
-                      categories={categories}
-                      selectedCategories={selectedCategories}
-                      toggleCategory={toggleCategory}
-                      priceRange={priceRange}
-                      setPriceRange={setPriceRange}
-                      maxPrice={maxPrice}
-                      showOnlyInStock={showOnlyInStock}
-                      setShowOnlyInStock={setShowOnlyInStock}
-                      categoryCounts={categoryCounts}
-                      categoryIcons={categoryIcons}
-                    />
-                  </div>
-
-                  <div className="border-t p-4">
-                    <SheetClose asChild>
-                      <Button className="w-full" size="lg">
-                        Ver {filteredProducts.length} producto
-                        {filteredProducts.length !== 1 ? "s" : ""}
-                      </Button>
-                    </SheetClose>
-                  </div>
-                </SheetContent>
-              </Sheet>
+              <FiltersTrigger
+                activeCount={activeFiltersCount}
+                onClick={openFilters}
+              />
+              {isFiltersOpen && FiltersSheetComponent && (
+                <FiltersSheetComponent
+                  open={isFiltersOpen}
+                  onOpenChange={setIsFiltersOpen}
+                  categories={categories}
+                  categoryIcons={categoryIcons}
+                  selectedCategories={selectedCategories}
+                  toggleCategory={toggleCategory}
+                  priceRange={priceRange}
+                  setPriceRange={setPriceRange}
+                  maxPrice={maxPrice}
+                  showOnlyInStock={showOnlyInStock}
+                  setShowOnlyInStock={setShowOnlyInStock}
+                  categoryCounts={categoryCounts}
+                  sortBy={sortBy}
+                  setSortBy={setSortBy}
+                  sortLabels={SORT_LABELS}
+                  hasActiveFilters={hasActiveFilters}
+                  clearFilters={clearFilters}
+                  resultCount={filteredProducts.length}
+                />
+              )}
             </div>
 
           
@@ -679,7 +650,7 @@ export function StoreView({
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setLocationDialogOpen(true)}
+                  onClick={openLocationDialog}
                   className="h-8 gap-1.5 rounded-full border-dashed px-3 text-xs"
                   title={userLocation ? "Cambiar zona de entrega" : "Elegir zona"}
                 >
@@ -761,7 +732,7 @@ export function StoreView({
                       </Select>
                     </div>
 
-                    <FilterContent
+                    <StoreFilterContent
                       categories={categories}
                       selectedCategories={selectedCategories}
                       toggleCategory={toggleCategory}
@@ -960,29 +931,17 @@ export function StoreView({
       </div>
 
       {/* Diálogo de zona */}
-      <Dialog open={locationDialogOpen} onOpenChange={setLocationDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="pr-8">
-              {userLocation
-                ? "Cambiar zona de entrega"
-                : "¿Dónde entregamos tu pedido?"}
-            </DialogTitle>
-            <DialogDescription>
-              {userLocation
-                ? "Elige otra provincia o municipio para ver otra disponibilidad."
-                : "Selecciona tu provincia y municipio para ver los productos disponibles en tu zona."}
-            </DialogDescription>
-          </DialogHeader>
-          <LocationSelector
-            initial={userLocation || undefined}
-            onComplete={(loc) => {
-              setUserLocation(loc);
-              setLocationDialogOpen(false);
-            }}
-          />
-        </DialogContent>
-      </Dialog>
+      {locationDialogOpen && LocationDialogComponent && (
+        <LocationDialogComponent
+          open={locationDialogOpen}
+          onOpenChange={setLocationDialogOpen}
+          userLocation={userLocation}
+          onSelect={(loc) => {
+            setUserLocation(loc);
+            setLocationDialogOpen(false);
+          }}
+        />
+      )}
       <div className="h-[calc(5rem+env(safe-area-inset-bottom))] md:hidden" />
       <MobileBottomNav
         categories={categories}
@@ -1014,151 +973,6 @@ function ActiveChip({
       <span>{label}</span>
       <X className="h-3 w-3 text-muted-foreground transition-colors group-hover:text-destructive" />
     </button>
-  );
-}
-
-// -------------------------------
-// Filtros (contenido reutilizable)
-// -------------------------------
-function FilterContent({
-  categories,
-  selectedCategories,
-  toggleCategory,
-  priceRange,
-  setPriceRange,
-  maxPrice,
-  showOnlyInStock,
-  setShowOnlyInStock,
-  categoryCounts,
-  categoryIcons,
-}: {
-  categories: string[];
-  categoryIcons?: Record<string, string>;
-  selectedCategories: string[];
-  toggleCategory: (category: string) => void;
-  priceRange: [number, number];
-  setPriceRange: (range: [number, number]) => void;
-  maxPrice: number;
-  showOnlyInStock: boolean;
-  setShowOnlyInStock: (value: boolean) => void;
-  categoryCounts: Record<string, number>;
-}) {
-  return (
-    <div className="space-y-6">
-      <div>
-        <h4 className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Categorías
-        </h4>
-        <div className="space-y-0.5">
-          {categories.map((category) => {
-            const config = categoryConfig[category] || categoryConfig.Fruits;
-            const count = categoryCounts[category] || 0;
-            const isSelected = selectedCategories.includes(category);
-
-            return (
-              <label
-                key={category}
-                className={`flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm transition-colors ${
-                  isSelected ? "bg-primary/10" : "hover:bg-muted"
-                }`}
-              >
-                <Checkbox
-                  checked={isSelected}
-                  onCheckedChange={() => toggleCategory(category)}
-                />
-                <span className={`flex h-5 w-5 items-center justify-center rounded ${config.bgColor}`}>
-                  {categoryIcon(category, categoryIcons) ? (
-                    <img
-                      src={categoryIcon(category, categoryIcons)!}
-                      alt=""
-                      aria-hidden="true"
-                      className="h-4 w-4 object-contain"
-                    />
-                  ) : (
-                    <Leaf className={`h-3 w-3 ${config.color}`} />
-                  )}
-                </span>
-                <span className="flex-1 font-medium">
-                  {getCategoryLabel(category)}
-                </span>
-                <span className="text-xs tabular-nums text-muted-foreground">
-                  {count}
-                </span>
-              </label>
-            );
-          })}
-        </div>
-      </div>
-
-      <div>
-        <h4 className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Rango de precio
-        </h4>
-        <div className="space-y-3">
-          <Slider
-            value={[priceRange[0], priceRange[1]]}
-            onValueChange={(value) => setPriceRange([value[0], value[1]])}
-            max={Math.ceil(maxPrice)}
-            step={0.5}
-          />
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
-                $
-              </span>
-              <Input
-                type="number"
-                value={priceRange[0]}
-                onChange={(e) =>
-                  setPriceRange([Number(e.target.value), priceRange[1]])
-                }
-                className="h-9 pl-6 text-sm"
-                min={0}
-                max={priceRange[1]}
-              />
-            </div>
-            <span className="text-muted-foreground">–</span>
-            <div className="relative flex-1">
-              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
-                $
-              </span>
-              <Input
-                type="number"
-                value={priceRange[1]}
-                onChange={(e) =>
-                  setPriceRange([priceRange[0], Number(e.target.value)])
-                }
-                className="h-9 pl-6 text-sm"
-                min={priceRange[0]}
-                max={maxPrice}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div>
-        <h4 className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Disponibilidad
-        </h4>
-        <label
-          className={`flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm transition-colors ${
-            showOnlyInStock ? "bg-primary/10" : "hover:bg-muted"
-          }`}
-        >
-          <Checkbox
-            checked={showOnlyInStock}
-            onCheckedChange={(checked) =>
-              setShowOnlyInStock(checked as boolean)
-            }
-          />
-          <span className="flex h-5 w-5 items-center justify-center rounded bg-emerald-50">
-            <Check className="h-3 w-3 text-emerald-600" />
-          </span>
-          <span className="font-medium">Solo en stock</span>
-        </label>
-      </div>
-    </div>
   );
 }
 
@@ -1765,17 +1579,3 @@ function TestimonialsSlider() {
   );
 }
 
-function getCategoryLabel(category: string): string {
-  const labels: Record<string, string> = {
-    Fruits: "Frutas",
-    Citrus: "Cítricos",
-    Berries: "Bayas",
-    Tropical: "Tropicales",
-    Melons: "Melones",
-    Vegetables: "Verduras",
-    Roots: "Tubérculos",
-    Greens: "Hortalizas",
-    Herbs: "Hierbas",
-  };
-  return labels[category] || category;
-}

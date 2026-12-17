@@ -25,6 +25,12 @@ const nextConfig = {
     ],
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 2678400,
+    // Con la lista por defecto, cada <Image> escribe hasta 15 candidatos en su
+    // srcset: ~286 URLs y 34 KB de HTML en la portada. Estos anchos cubren los
+    // tamaños reales de la tienda (móvil 360-1080, escritorio 1920) y dejan el
+    // srcset en 8 candidatos como máximo.
+    deviceSizes: [360, 640, 828, 1080, 1920],
+    imageSizes: [64, 128, 256, 384],
   },
   async rewrites() {
     return [

@@ -12,7 +12,7 @@ import { ImageUpload } from "@/components/upload-button";
 import { getSettingsAction, updateSettingsAction } from "@/app/actions/admin-extras";
 import { Save, Palette, RotateCcw, Loader2, Moon, Sun, MessageCircle } from "lucide-react";
 import { normalizeWhatsAppPhone } from "@/lib/whatsapp";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import type { StoreSettings } from "@/lib/settings-store";
 
 const DEFAULTS: StoreSettings = {

@@ -5,8 +5,7 @@ import { AuthProvider } from '@/components/auth-provider'
 import { ServiceWorkerRegister } from '@/components/service-worker-register'
 import { ThemeProvider } from '@/components/theme-provider'
 import { SettingsApplicator } from '@/components/settings-applicator'
-import { Toaster } from '@/components/ui/sonner'
-import { WaitlistQuantityDialog } from '@/components/waitlist-quantity-dialog'
+import { DeferredOverlays } from '@/components/deferred-overlays'
 import { HOME_TITLE, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/seo'
 import { onboardingVisibilityScript } from '@/lib/onboarding-visibility'
 import './globals.css'
@@ -93,8 +92,7 @@ export default function RootLayout({
           <AuthProvider>
             {children}
           </AuthProvider>
-          <Toaster richColors />
-          <WaitlistQuantityDialog />
+          <DeferredOverlays />
         </ThemeProvider>
         <ServiceWorkerRegister />
         {process.env.NODE_ENV === 'production' && <Analytics />}

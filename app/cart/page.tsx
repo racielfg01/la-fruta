@@ -22,7 +22,7 @@ import { ProductImage } from "@/components/product-image";
 import SavingHint from "@/components/saving-hint";
 import { decodeSharedCart, encodeSharedCart } from "@/lib/shared-cart";
 import { getPublicProductsByIds, getPublicOffersByIds } from "@/app/actions/public";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import {
   Minus,
   Plus,

@@ -5,7 +5,7 @@
 // añade la posibilidad de editar un beneficiario (antes solo crear y borrar).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import {
   AlertDialog,
   AlertDialogAction,

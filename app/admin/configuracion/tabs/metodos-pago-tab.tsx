@@ -43,7 +43,7 @@ import { ImageUpload } from "@/components/upload-button";
 import { usePagination } from "@/lib/use-pagination";
 import { PaginationBar } from "@/components/pagination-bar";
 import { Plus, Pencil, Trash2, Loader2, Image as ImageIcon, Search } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 
 const emptyForm = {
   name: "",

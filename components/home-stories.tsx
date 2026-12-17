@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import type { PublicStory, StoryReaction } from "@/lib/stories";
 import { storyCtaHref } from "@/lib/stories";
 import { advanceStoryIndex, retreatStoryIndex } from "@/lib/story-viewer";

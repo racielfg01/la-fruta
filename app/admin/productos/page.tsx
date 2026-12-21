@@ -1093,86 +1093,88 @@ function ProductsAdmin() {
 
         {/* Revisión de la plantilla de precios */}
         <Dialog open={pricePreviewOpen} onOpenChange={setPricePreviewOpen}>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <FileSpreadsheet className="h-5 w-5 text-primary" />
+          <DialogContent className="flex max-h-[90dvh] max-w-2xl flex-col gap-0 overflow-hidden p-0">
+            <DialogHeader className="shrink-0 border-b py-4 pl-5 pr-12 text-left sm:pl-6 sm:pr-12">
+              <DialogTitle className="flex items-center gap-2 text-base sm:text-lg">
+                <FileSpreadsheet className="h-5 w-5 shrink-0 text-primary" />
                 Revisar cambios de precios
               </DialogTitle>
             </DialogHeader>
 
             {pricePlan && (
-              <div className="space-y-4">
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <div className="rounded-lg border bg-muted/30 p-3">
-                    <p className="text-xs text-muted-foreground">Se actualizan</p>
-                    <p className="text-xl font-bold">{pricePlan.updates.length}</p>
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
+                <div className="min-w-0 space-y-4">
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <div className="rounded-lg border bg-muted/30 p-3">
+                      <p className="text-xs text-muted-foreground">Se actualizan</p>
+                      <p className="text-xl font-bold">{pricePlan.updates.length}</p>
+                    </div>
+                    <div className="rounded-lg border bg-muted/30 p-3">
+                      <p className="text-xs text-muted-foreground">Con problemas</p>
+                      <p className="text-xl font-bold">{pricePlan.errors.length}</p>
+                    </div>
                   </div>
-                  <div className="rounded-lg border bg-muted/30 p-3">
-                    <p className="text-xs text-muted-foreground">Con problemas</p>
-                    <p className="text-xl font-bold">{pricePlan.errors.length}</p>
-                  </div>
-                </div>
 
-                <div className="max-h-[50vh] space-y-4 overflow-y-auto pr-1">
-                  {pricePlan.updates.length > 0 && (
-                    <section>
-                      <h4 className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
-                        <CheckCircle2 className="h-4 w-4 text-green-600" />
-                        Precios que cambian
-                      </h4>
-                      <ul className="space-y-1 text-sm">
-                        {pricePlan.updates.map((u) => {
-                          const previous = products.find((p) => p.id === u.id)?.price;
-                          return (
-                            <li
-                              key={u.id}
-                              className="flex items-center justify-between gap-3 rounded border px-2 py-1"
-                            >
-                              <span className="min-w-0 truncate">
-                                {u.product}
-                                {u.category ? (
-                                  <span className="text-muted-foreground"> · {u.category}</span>
-                                ) : null}
-                              </span>
-                              <span className="shrink-0 font-semibold text-primary">
-                                {previous !== undefined && previous !== u.price ? (
-                                  <span className="mr-1 font-normal text-muted-foreground line-through">
-                                    {formatProductPrice(previous)}
-                                  </span>
-                                ) : null}
-                                {formatProductPrice(u.price)}
-                              </span>
+                  <div className="space-y-4">
+                    {pricePlan.updates.length > 0 && (
+                      <section>
+                        <h4 className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
+                          <CheckCircle2 className="h-4 w-4 text-green-600" />
+                          Precios que cambian
+                        </h4>
+                        <ul className="space-y-1 text-sm">
+                          {pricePlan.updates.map((u) => {
+                            const previous = products.find((p) => p.id === u.id)?.price;
+                            return (
+                              <li
+                                key={u.id}
+                                className="flex items-center justify-between gap-3 rounded border px-2 py-1"
+                              >
+                                <span className="min-w-0 truncate">
+                                  {u.product}
+                                  {u.category ? (
+                                    <span className="text-muted-foreground"> · {u.category}</span>
+                                  ) : null}
+                                </span>
+                                <span className="shrink-0 font-semibold text-primary">
+                                  {previous !== undefined && previous !== u.price ? (
+                                    <span className="mr-1 font-normal text-muted-foreground line-through">
+                                      {formatProductPrice(previous)}
+                                    </span>
+                                  ) : null}
+                                  {formatProductPrice(u.price)}
+                                </span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </section>
+                    )}
+
+                    {pricePlan.errors.length > 0 && (
+                      <section>
+                        <h4 className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
+                          <XCircle className="h-4 w-4 text-destructive" />
+                          Filas que no se aplican
+                        </h4>
+                        <ul className="space-y-1 text-sm">
+                          {pricePlan.errors.map((e) => (
+                            <li key={`${e.row}-${e.message}`} className="break-words rounded border px-2 py-1">
+                              <span className="font-mono text-xs text-muted-foreground">
+                                Fila {e.row}:
+                              </span>{" "}
+                              {e.message}
                             </li>
-                          );
-                        })}
-                      </ul>
-                    </section>
-                  )}
-
-                  {pricePlan.errors.length > 0 && (
-                    <section>
-                      <h4 className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
-                        <XCircle className="h-4 w-4 text-destructive" />
-                        Filas que no se aplican
-                      </h4>
-                      <ul className="space-y-1 text-sm">
-                        {pricePlan.errors.map((e) => (
-                          <li key={`${e.row}-${e.message}`} className="rounded border px-2 py-1">
-                            <span className="font-mono text-xs text-muted-foreground">
-                              Fila {e.row}:
-                            </span>{" "}
-                            {e.message}
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  )}
+                          ))}
+                        </ul>
+                      </section>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
 
-            <DialogFooter className="gap-2">
+            <DialogFooter className="shrink-0 gap-2 border-t bg-background px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
               <DialogClose asChild>
                 <Button type="button" variant="outline">
                   Cancelar
@@ -1191,12 +1193,12 @@ function ProductsAdmin() {
 
         {/* Diálogo de producto — header/footer sticky, body scrollable */}
         <Dialog open={dialogOpen} onOpenChange={handleDialogOpenChange}>
-          <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
-            <DialogHeader className="border-b px-6 py-4">
+          <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+            <DialogHeader className="shrink-0 border-b py-4 pl-6 pr-12">
               <DialogTitle className="text-base">{dialogTitle}</DialogTitle>
             </DialogHeader>
 
-            <div className="flex-1 overflow-y-auto px-6 py-5">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5">
               {/* Step indicator */}
               <div className="mb-5 flex items-center gap-2">
                 <StepIndicator
@@ -1469,7 +1471,7 @@ function ProductsAdmin() {
                     <Field>
                       <FieldLabel htmlFor="image">Imagen</FieldLabel>
                       <div className="space-y-3">
-                        <div className="flex gap-2">
+                        <div className="flex flex-col gap-2 sm:flex-row">
                           <Input
                             id="image"
                             type="url"
@@ -1605,7 +1607,7 @@ function ProductsAdmin() {
               </form>
             </div>
 
-            <DialogFooter className="border-t bg-background px-6 py-4 sm:justify-between">
+            <DialogFooter className="shrink-0 flex-row items-center justify-between gap-2 border-t bg-background px-6 py-4">
               <div>
                 {step > 1 && (
                   <Button

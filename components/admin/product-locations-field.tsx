@@ -154,7 +154,7 @@ export function ProductLocationsField({
             </button>
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <span className="text-xs text-muted-foreground">
             {coveredCount} de {provinces.length} provincias
           </span>

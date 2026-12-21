@@ -28,6 +28,31 @@ export function absoluteUrl(path: string): string {
   }
 }
 
+/**
+ * Imagen que se ve al compartir la tienda cuando no hay una configurada en
+ * admin → Configuración general. La ruta la sirve `app/opengraph-image.tsx`.
+ */
+export const DEFAULT_SHARE_IMAGE_URL = absoluteUrl('/opengraph-image');
+
+/** Imágenes para las etiquetas de compartir: la configurada o la de reserva. */
+export function shareImages(shareImage?: string | null) {
+  return [
+    {
+      url: absoluteImageUrl(shareImage) || DEFAULT_SHARE_IMAGE_URL,
+      width: 1200,
+      height: 630,
+      alt: SITE_NAME,
+    },
+  ];
+}
+
+/** Convierte la imagen de una ficha (ruta del CDN o URL) en URL absoluta. */
+export function absoluteImageUrl(path: string | undefined | null): string | undefined {
+  if (!path) return undefined;
+  if (/^https?:\/\//i.test(path)) return path;
+  return absoluteUrl(path);
+}
+
 /** Recorta a `max` sin partir palabras, para descripciones de buscador. */
 export function truncate(text: string, max = 158): string {
   const clean = text.replace(/\s+/g, " ").trim();

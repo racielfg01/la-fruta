@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getPublicProducts } from '@/app/actions/public-products'
-import { jsonLd } from '@/lib/seo'
+import { getPublicSettings } from '@/app/actions/public'
+import { jsonLd, shareImages } from '@/lib/seo'
 import {
   categoryFromSlug,
   categoryMetadata,
@@ -27,7 +28,10 @@ export async function generateMetadata({
   params,
 }: CategoryPageProps): Promise<Metadata> {
   const { slug } = await params
-  const { categories, products } = await getPublicProducts()
+  const [{ categories, products }, settings] = await Promise.all([
+    getPublicProducts(),
+    getPublicSettings(),
+  ])
   const category = categoryFromSlug(slug, categories)
 
   if (!category) {
@@ -50,6 +54,7 @@ export async function generateMetadata({
       url: `/categoria/${slug}`,
       title: meta.title,
       description: meta.description,
+      images: shareImages(settings.shareImage),
     },
   }
 }

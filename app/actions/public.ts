@@ -106,6 +106,7 @@ export async function getPublicSettings() {
       storeName: s.store_name || '',
       storeDescription: s.store_description || '',
       logo: s.logo || '',
+      shareImage: s.share_image || '',
       theme: s.theme || 'system',
       font: s.font || 'poppins',
       background_color: s.background_color || '',
@@ -129,7 +130,7 @@ export async function getPublicSettings() {
     };
   } catch (error) {
     console.error('Error fetching settings:', error);
-    return { storeName: '', storeDescription: '', logo: '', theme: 'system', font: 'poppins', background_color: '', primary_color: '', accent_color: '', success_color: '', warning_color: '', light_background_color: '', light_primary_color: '', light_accent_color: '', light_success_color: '', light_warning_color: '', font_family: '', priceMargin: 0, showPaymentCash: true, showPaymentTransfer: true, whatsappPhone: '', freeShippingMin: 0, storeSchedule: 'Lunes a sábado, 8:00 AM - 6:00 PM', showHomeBanners: true };
+    return { storeName: '', storeDescription: '', logo: '', shareImage: '', theme: 'system', font: 'poppins', background_color: '', primary_color: '', accent_color: '', success_color: '', warning_color: '', light_background_color: '', light_primary_color: '', light_accent_color: '', light_success_color: '', light_warning_color: '', font_family: '', priceMargin: 0, showPaymentCash: true, showPaymentTransfer: true, whatsappPhone: '', freeShippingMin: 0, storeSchedule: 'Lunes a sábado, 8:00 AM - 6:00 PM', showHomeBanners: true };
   }
 }
 // ── Banners (portada) ──

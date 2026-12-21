@@ -6,6 +6,8 @@ export interface StoreSettings {
   storeName: string;
   storeDescription: string;
   logo: string;
+  /** Imagen que se ve al compartir el link de la tienda (URL). */
+  shareImage?: string;
   theme: 'light' | 'dark' | 'system';
   font: string;
   background_color: string;
@@ -35,7 +37,7 @@ export interface StoreSettings {
 }
 
 const EMPTY: StoreSettings = {
-  storeName: '', storeDescription: '', logo: '', theme: 'system', font: 'poppins',
+  storeName: '', storeDescription: '', logo: '', shareImage: '', theme: 'system', font: 'poppins',
   background_color: '', primary_color: '', accent_color: '', success_color: '', warning_color: '',
   light_background_color: '', light_primary_color: '', light_accent_color: '', light_success_color: '', light_warning_color: '',
   font_family: '',
@@ -67,6 +69,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       storeName: data.storeName || 'MercaToma',
       storeDescription: data.storeDescription || 'Del campo a tu mesa',
       logo: data.logo || '',
+      shareImage: data.shareImage || '',
       theme: (data.theme as StoreSettings['theme']) || 'system',
       font: data.font || 'poppins',
       background_color: data.background_color || '',

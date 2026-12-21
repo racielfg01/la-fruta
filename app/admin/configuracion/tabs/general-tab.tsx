@@ -12,6 +12,7 @@ import { ImageUpload } from "@/components/upload-button";
 import { getSettingsAction, updateSettingsAction } from "@/app/actions/admin-extras";
 import { Save, Palette, RotateCcw, Loader2, Moon, Sun, MessageCircle } from "lucide-react";
 import { normalizeWhatsAppPhone } from "@/lib/whatsapp";
+import { HOME_TITLE, SITE_DESCRIPTION, SITE_URL } from "@/lib/seo";
 import { toast } from "@/lib/toast";
 import type { StoreSettings } from "@/lib/settings-store";
 
@@ -19,6 +20,7 @@ const DEFAULTS: StoreSettings = {
   storeName: "MercaToma",
   storeDescription: "Productos frescos de la granja entregados en la puerta de su casa.",
   logo: "/icon-512x512.png",
+  shareImage: "",
   theme: "system",
   font: "poppins",
   background_color: "#0D1b2a",
@@ -40,6 +42,48 @@ const DEFAULTS: StoreSettings = {
   storeSchedule: "Lunes a sábado\n8:00 AM - 6:00 PM",
   showHomeBanners: true,
 };
+
+/** Vista previa de la tarjeta que arma WhatsApp al compartir el enlace. */
+function SocialPreview({
+  image,
+  title,
+  description,
+  siteName,
+}: {
+  image?: string;
+  title: string;
+  description: string;
+  siteName: string;
+}) {
+  return (
+    <div>
+      <p className="mb-2 text-xs font-medium text-muted-foreground">
+        Así se verá en WhatsApp
+      </p>
+      <div className="max-w-sm overflow-hidden rounded-lg border bg-[#0b141a]">
+        <div className="aspect-[1200/630] w-full bg-[#1f2c33]">
+          {image ? (
+            <img src={image} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center gap-1 px-4 text-center">
+              <span className="text-sm font-semibold text-white">{siteName}</span>
+              <span className="text-xs text-white/60">
+                Imagen automática con el nombre y los colores
+              </span>
+            </div>
+          )}
+        </div>
+        <div className="space-y-1 px-3 py-2.5">
+          <p className="text-sm font-semibold leading-snug text-white">{title}</p>
+          <p className="line-clamp-2 text-xs leading-snug text-white/65">{description}</p>
+          <p className="text-[11px] text-white/45">
+            {SITE_URL.replace(/^https?:\/\//, "")}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function ConfiguracionPage() {
   const token = useAuthStore((s) => s.token);
@@ -178,6 +222,56 @@ export default function ConfiguracionPage() {
                   </div>
                 </div>
               </Field>
+            </CardContent>
+          </Card>
+
+          {/* Imagen al compartir */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Imagen al compartir el enlace</CardTitle>
+              <CardDescription>
+                Es la foto que se ve cuando alguien envía el link de la tienda
+                por WhatsApp, Facebook o X. Las fichas de producto muestran su
+                propia foto; el resto de páginas usa esta. Ideal 1200 × 630 px.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Field>
+                <FieldLabel>Imagen</FieldLabel>
+                <div className="flex items-center gap-3">
+                  {form.shareImage && (
+                    <img
+                      src={form.shareImage}
+                      alt="Vista previa de la imagen al compartir"
+                      className="h-12 w-20 rounded border object-cover"
+                    />
+                  )}
+                  <div className="flex-1 flex gap-2">
+                    <Input
+                      value={form.shareImage ?? ""}
+                      onChange={(e) => update({ shareImage: e.target.value })}
+                      placeholder="URL de la imagen (vacío = imagen automática)"
+                      className="flex-1"
+                    />
+                    <ImageUpload
+                      endpoint="categoryImage"
+                      onUploadComplete={(url) => update({ shareImage: url })}
+                    />
+                  </div>
+                </div>
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  Si la dejas vacía, se usa una imagen automática con el nombre
+                  y los colores de la tienda. Los cambios se ven al compartir
+                  un enlace nuevo.
+                </p>
+              </Field>
+
+              <SocialPreview
+                image={form.shareImage}
+                title={HOME_TITLE}
+                description={SITE_DESCRIPTION}
+                siteName={form.storeName || "MercaToma"}
+              />
             </CardContent>
           </Card>
 

@@ -1,19 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageShell } from "@/components/page-shell";
+import { getPublicSettings } from "@/app/actions/public";
+import { shareImages } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Términos y condiciones",
-  description:
-    "Condiciones de uso de la tienda MercaToma: pedidos, precios, entregas por zona, pagos y cancelaciones.",
-  alternates: { canonical: "/terminos" },
-  openGraph: {
-    url: "/terminos",
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getPublicSettings();
+
+  return {
     title: "Términos y condiciones",
     description:
-      "Pedidos, precios, entregas por zona, pagos y cancelaciones en MercaToma.",
-  },
-};
+      "Condiciones de uso de la tienda MercaToma: pedidos, precios, entregas por zona, pagos y cancelaciones.",
+    alternates: { canonical: "/terminos" },
+    openGraph: {
+      url: "/terminos",
+      title: "Términos y condiciones",
+      description:
+        "Pedidos, precios, entregas por zona, pagos y cancelaciones en MercaToma.",
+      images: shareImages(settings.shareImage),
+    },
+  };
+}
 
 export default function TerminosPage() {
   return (

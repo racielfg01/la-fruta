@@ -15,6 +15,7 @@ import {
   WHATSAPP_PHONE,
   absoluteUrl,
   jsonLd,
+  shareImages,
 } from '@/lib/seo'
 import {
   categorySlug,
@@ -27,21 +28,27 @@ import { categoryIcon } from '@/lib/category-icons'
 /** El catálogo se refresca solo: una portada cacheada un minuto sigue siendo barata. */
 export const revalidate = 60
 
-export const metadata: Metadata = {
-  alternates: { canonical: `${SITE_URL}/` },
-  openGraph: {
-    type: 'website',
-    locale: 'es_CU',
-    siteName: SITE_NAME,
-    url: '/',
-    title: HOME_TITLE,
-    description: SITE_DESCRIPTION,
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: HOME_TITLE,
-    description: SITE_DESCRIPTION,
-  },
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getPublicSettings()
+
+  return {
+    alternates: { canonical: `${SITE_URL}/` },
+    openGraph: {
+      type: 'website',
+      locale: 'es_CU',
+      siteName: SITE_NAME,
+      url: '/',
+      title: HOME_TITLE,
+      description: SITE_DESCRIPTION,
+      images: shareImages(settings.shareImage),
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: HOME_TITLE,
+      description: SITE_DESCRIPTION,
+      images: shareImages(settings.shareImage).map((image) => image.url),
+    },
+  }
 }
 
 export default async function HomePage() {

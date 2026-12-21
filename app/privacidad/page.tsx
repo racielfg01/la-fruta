@@ -1,19 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageShell } from "@/components/page-shell";
+import { getPublicSettings } from "@/app/actions/public";
+import { shareImages } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Política de privacidad",
-  description:
-    "Qué datos usa MercaToma, para qué los usa, qué se guarda en tu navegador y cómo ejercer tus derechos.",
-  alternates: { canonical: "/privacidad" },
-  openGraph: {
-    url: "/privacidad",
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getPublicSettings();
+
+  return {
     title: "Política de privacidad",
     description:
-      "Qué datos usa MercaToma, para qué los usa y cómo ejercer tus derechos.",
-  },
-};
+      "Qué datos usa MercaToma, para qué los usa, qué se guarda en tu navegador y cómo ejercer tus derechos.",
+    alternates: { canonical: "/privacidad" },
+    openGraph: {
+      url: "/privacidad",
+      title: "Política de privacidad",
+      description:
+        "Qué datos usa MercaToma, para qué los usa y cómo ejercer tus derechos.",
+      images: shareImages(settings.shareImage),
+    },
+  };
+}
 
 export default function PrivacidadPage() {
   return (

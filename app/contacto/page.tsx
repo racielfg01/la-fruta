@@ -4,19 +4,26 @@ import { Package, ShoppingCart, ShieldCheck, Truck } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { ContactForm } from "@/components/contact-form";
 import { StoreContactPanel } from "@/components/store-contact";
+import { getPublicSettings } from "@/app/actions/public";
+import { shareImages } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Contacto",
-  description:
-    "Escríbenos por WhatsApp para dudas sobre pedidos, entregas o cambios. También encontrarás accesos rápidos a tu cuenta y al carrito.",
-  alternates: { canonical: "/contacto" },
-  openGraph: {
-    url: "/contacto",
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getPublicSettings();
+
+  return {
     title: "Contacto",
     description:
-      "Dudas sobre pedidos, entregas o cambios: escríbenos por WhatsApp y te respondemos.",
-  },
-};
+      "Escríbenos por WhatsApp para dudas sobre pedidos, entregas o cambios. También encontrarás accesos rápidos a tu cuenta y al carrito.",
+    alternates: { canonical: "/contacto" },
+    openGraph: {
+      url: "/contacto",
+      title: "Contacto",
+      description:
+        "Dudas sobre pedidos, entregas o cambios: escríbenos por WhatsApp y te respondemos.",
+      images: shareImages(settings.shareImage),
+    },
+  };
+}
 
 const shortcuts = [
   {

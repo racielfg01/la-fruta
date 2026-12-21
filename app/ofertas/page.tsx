@@ -5,6 +5,8 @@ import { Header } from "@/components/header";
 import { SiteFooter } from "@/components/site-footer";
 import { OffersList } from "@/components/offers-list";
 import { getPublicOffers } from "@/app/actions/public-offers";
+import { getPublicSettings } from "@/app/actions/public";
+import { shareImages } from "@/lib/seo";
 
 /**
  * Las ofertas cambian seguido (se vencen y se crean): la página se rehace
@@ -12,18 +14,23 @@ import { getPublicOffers } from "@/app/actions/public-offers";
  */
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: "Ofertas",
-  description:
-    "Todas las ofertas de MercaToma: rebajas y combos con precio final y fecha de vencimiento. Mientras dure la oferta, el precio es el que ves.",
-  alternates: { canonical: "/ofertas" },
-  openGraph: {
-    url: "/ofertas",
-    title: "Ofertas | MercaToma",
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getPublicSettings();
+
+  return {
+    title: "Ofertas",
     description:
-      "Rebajas y combos con precio final y fecha de vencimiento. Mientras dure la oferta, el precio es el que ves.",
-  },
-};
+      "Todas las ofertas de MercaToma: rebajas y combos con precio final y fecha de vencimiento. Mientras dure la oferta, el precio es el que ves.",
+    alternates: { canonical: "/ofertas" },
+    openGraph: {
+      url: "/ofertas",
+      title: "Ofertas | MercaToma",
+      description:
+        "Rebajas y combos con precio final y fecha de vencimiento. Mientras dure la oferta, el precio es el que ves.",
+      images: shareImages(settings.shareImage),
+    },
+  };
+}
 
 /**
  * Listado público de todas las ofertas vigentes. El detalle completo de cada

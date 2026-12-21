@@ -10,9 +10,11 @@ import type { Product } from '@/lib/store'
 import {
   SITE_NAME,
   SITE_URL,
+  absoluteImageUrl,
   absoluteUrl,
   jsonLd,
   productSeoDescription,
+  shareImages,
 } from '@/lib/seo'
 
 interface ProductPageProps {
@@ -26,9 +28,7 @@ export const revalidate = 60
 const getProduct = cache(getPublicProductById)
 
 function imageUrl(path: string | undefined | null): string | undefined {
-  if (!path) return undefined
-  if (/^https?:\/\//i.test(path)) return path
-  return absoluteUrl(path)
+  return absoluteImageUrl(path)
 }
 
 function offerFor(

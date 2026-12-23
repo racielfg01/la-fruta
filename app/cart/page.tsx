@@ -572,6 +572,15 @@ export default function CartPage() {
                     onAction={() => setCurrency(usdCurrency.id)}
                   />
                 )}
+
+                <button
+                  type="button"
+                  onClick={handleShareCart}
+                  className="mt-3 flex w-full items-center justify-center gap-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground hover:underline lg:hidden"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  Compartir carrito
+                </button>
               </div>
 
               <div className="hidden border-t px-5 py-4 lg:block">
@@ -629,16 +638,11 @@ export default function CartPage() {
               {formatCup(subtotal)}
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <Button type="button" variant="outline" size="icon" className="h-11 w-11 shrink-0" onClick={handleShareCart} aria-label="Compartir carrito">
-              <Share2 className="h-4 w-4" />
-            </Button>
-            <Button asChild size="lg" className="min-h-[44px] shrink-0 gap-2">
-              <Link href="/checkout">
-                Proceder al pago <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
-          </div>
+          <Button asChild size="lg" className="min-h-[44px] shrink-0 gap-2">
+            <Link href="/checkout">
+              Proceder al pago <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Button>
         </div>
       </div>
       )}

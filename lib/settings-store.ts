@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
 import { getPublicSettings } from '@/app/actions/public';
 
 export interface StoreSettings {
@@ -8,6 +7,12 @@ export interface StoreSettings {
   logo: string;
   /** Imagen que se ve al compartir el link de la tienda (URL). */
   shareImage?: string;
+  /**
+   * Categorías del menú como tarjetas con imagen. `categoriesNavList` fija
+   * cuáles aparecen y en qué orden; vacío = todas, en orden alfabético.
+   */
+  categoryCards?: boolean;
+  categoriesNavList?: string[];
   theme: 'light' | 'dark' | 'system';
   font: string;
   background_color: string;
@@ -48,6 +53,8 @@ const EMPTY: StoreSettings = {
   freeShippingMin: 0,
   storeSchedule: 'Lunes a sábado, 8:00 AM - 6:00 PM',
   showHomeBanners: true,
+  categoryCards: false,
+  categoriesNavList: [],
 };
 
 interface SettingsState {
@@ -90,6 +97,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       freeShippingMin: Number(data.freeShippingMin) || 0,
       storeSchedule: data.storeSchedule || 'Lunes a sábado, 8:00 AM - 6:00 PM',
       showHomeBanners: data.showHomeBanners !== false,
+      categoryCards: data.categoryCards === true,
+      categoriesNavList: Array.isArray(data.categoriesNavList) ? data.categoriesNavList : [],
     };
     set({ settings: s, loading: false, initialized: true });
     applyBrandCSS(s);

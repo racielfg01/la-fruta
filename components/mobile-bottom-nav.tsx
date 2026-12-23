@@ -17,13 +17,17 @@ import {
   Sprout,
   Citrus as Lemon,
   Banana,
+  X,
 } from "lucide-react";
 import { useCartStore } from "@/lib/store";
 import { useAuthStore } from "@/lib/auth-context";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
+import { menuCategories } from "@/lib/category-menu";
+import { isSvgImageUrl } from "@/lib/image-url";
+import { categoryImageUrl } from "@/lib/image";
 
 interface MobileBottomNavProps {
   categories: string[];
@@ -31,6 +35,12 @@ interface MobileBottomNavProps {
   selectedCategories: string[];
   toggleCategory: (category: string) => void;
   clearCategories: () => void;
+  /** Imagen real de cada categoría. */
+  categoryImages?: Record<string, string>;
+  /** Mostrar las categorías como tarjetas con imagen (ajuste del admin). */
+  categoryCards?: boolean;
+  /** Categorías elegidas y su orden (vacío = todas). */
+  categoriesNavList?: string[];
 }
 
 const categoryConfig: Record<
@@ -63,12 +73,25 @@ const getCategoryLabel = (category: string): string => {
   return labels[category] || category;
 };
 
+/** Alturas alternas para que la cuadrícula se lea como un mosaico. */
+const MASONRY_RATIOS = [
+  "aspect-[4/5]",
+  "aspect-square",
+  "aspect-[5/6]",
+  "aspect-[4/3]",
+  "aspect-[3/4]",
+  "aspect-[6/5]",
+];
+
 export function MobileBottomNav({
   categories,
   categoryCounts,
   selectedCategories,
   toggleCategory,
   clearCategories,
+  categoryImages = {},
+  categoryCards = false,
+  categoriesNavList,
 }: MobileBottomNavProps) {
   const pathname = usePathname();
   const totalItems = useCartStore((state) => state.getTotalItems());
@@ -80,6 +103,13 @@ export function MobileBottomNav({
     setMounted(true);
   }, []);
 
+  // Solo las categorías elegidas en el admin, en su orden; si no hay
+  // selección, todas las que tienen productos.
+  const visibleCategories = useMemo(
+    () => menuCategories(categories, categoriesNavList),
+    [categories, categoriesNavList],
+  );
+
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
     return pathname.startsWith(href);
@@ -88,6 +118,11 @@ export function MobileBottomNav({
   if (pathname === "/cart" || pathname === "/checkout") {
     return null;
   }
+
+  const handleSelect = (category: string) => {
+    toggleCategory(category);
+    setOpen(false);
+  };
 
   return (
     <>
@@ -154,59 +189,121 @@ export function MobileBottomNav({
           <SheetHeader>
             <SheetTitle>Categorías</SheetTitle>
           </SheetHeader>
-          <div className="mt-4 flex flex-wrap gap-2 overflow-y-auto max-h-[calc(75vh-110px)] pb-4">
-            <Button
-              variant={selectedCategories.length === 0 ? "default" : "outline"}
-              size="sm"
-              onClick={() => {
-                clearCategories();
-                setOpen(false);
-              }}
-              className="rounded-full gap-1.5"
-            >
-              <Grid3X3 className="h-3.5 w-3.5" />
-              Todos
-            </Button>
-            {categories.map((category) => {
-              const isSelected = selectedCategories.includes(category);
-              const count = categoryCounts[category] || 0;
-              const config = categoryConfig[category] || categoryConfig.Fruits;
-              const Icon = config.icon;
-              return (
-                <Button
-                  key={category}
-                  variant={isSelected ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => {
-                    toggleCategory(category);
-                    setOpen(false);
-                  }}
-                  className="rounded-full gap-1.5"
-                >
-                  <span
-                    className={`flex h-5 w-5 items-center justify-center rounded-full ${
-                      isSelected ? "bg-primary-foreground/15" : config.bgColor
-                    }`}
-                  >
-                    <Icon
-                      className={`h-3 w-3 ${
-                        isSelected ? "text-primary-foreground" : config.color
+          <div className="mt-4 overflow-y-auto max-h-[calc(75vh-110px)] pb-4">
+            {selectedCategories.length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  clearCategories();
+                  setOpen(false);
+                }}
+                className="mb-3 rounded-full gap-1.5"
+              >
+                <X className="h-3.5 w-3.5" />
+                Limpiar filtros
+              </Button>
+            )}
+
+            {categoryCards ? (
+              <div className="columns-2 gap-2.5 [column-fill:balance]">
+                {visibleCategories.map((category, i) => {
+                  const isSelected = selectedCategories.includes(category);
+                  const count = categoryCounts[category] || 0;
+                  const rawImage = categoryImages[category];
+                  const image = rawImage ? categoryImageUrl(rawImage) : "";
+                  return (
+                    <button
+                      key={category}
+                      type="button"
+                      onClick={() => handleSelect(category)}
+                      aria-pressed={isSelected}
+                      className={`relative mb-2.5 block w-full break-inside-avoid overflow-hidden rounded-xl text-left ring-offset-2 transition ${
+                        MASONRY_RATIOS[i % MASONRY_RATIOS.length]
+                      } ${
+                        isSelected
+                          ? "ring-2 ring-primary ring-offset-background"
+                          : "ring-1 ring-border"
                       }`}
-                    />
-                  </span>
-                  {getCategoryLabel(category)}
-                  <span
-                    className={`ml-1 rounded-full px-1.5 text-[10px] ${
-                      isSelected
-                        ? "bg-primary-foreground/20"
-                        : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {count}
-                  </span>
-                </Button>
-              );
-            })}
+                    >
+                      {image ? (
+                        <img
+                          src={image}
+                          alt=""
+                          aria-hidden="true"
+                          className={`h-full w-full ${
+                            isSvgImageUrl(rawImage ?? "") ? "object-contain p-3" : "object-cover"
+                          }`}
+                        />
+                      ) : (
+                        <div
+                          className="flex h-full w-full items-center justify-center px-3 text-center text-sm font-semibold text-white"
+                          style={{
+                            background:
+                              "linear-gradient(135deg, var(--color-primary, #1e3a8a), var(--color-accent, #0ea5a5))",
+                          }}
+                        >
+                          {getCategoryLabel(category)}
+                        </div>
+                      )}
+                      {image && (
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                      )}
+                      {count > 0 && (
+                        <span className="absolute right-2 top-2 rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-medium leading-none text-white">
+                          {count}
+                        </span>
+                      )}
+                      {image && (
+                        <span className="absolute inset-x-2 bottom-2 truncate text-sm font-semibold text-white drop-shadow">
+                          {getCategoryLabel(category)}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {visibleCategories.map((category) => {
+                  const isSelected = selectedCategories.includes(category);
+                  const count = categoryCounts[category] || 0;
+                  const config = categoryConfig[category] || categoryConfig.Fruits;
+                  const Icon = config.icon;
+                  return (
+                    <Button
+                      key={category}
+                      variant={isSelected ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => handleSelect(category)}
+                      className="rounded-full gap-1.5"
+                    >
+                      <span
+                        className={`flex h-5 w-5 items-center justify-center rounded-full ${
+                          isSelected ? "bg-primary-foreground/15" : config.bgColor
+                        }`}
+                      >
+                        <Icon
+                          className={`h-3 w-3 ${
+                            isSelected ? "text-primary-foreground" : config.color
+                          }`}
+                        />
+                      </span>
+                      {getCategoryLabel(category)}
+                      <span
+                        className={`ml-1 rounded-full px-1.5 text-[10px] ${
+                          isSelected
+                            ? "bg-primary-foreground/20"
+                            : "bg-muted text-muted-foreground"
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    </Button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </SheetContent>
       </Sheet>

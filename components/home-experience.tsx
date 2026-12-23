@@ -12,6 +12,11 @@ interface HomeExperienceProps {
   products: Product[];
   categories: string[];
   categoryIcons?: Record<string, string>;
+  categoryImages?: Record<string, string>;
+  /** Menú de categorías como tarjetas con imagen. */
+  categoryCards?: boolean;
+  /** Categorías elegidas para el menú, en orden (vacío = todas). */
+  categoriesNavList?: string[];
   banners: Banner[];
   offers: PublicOffer[];
   stories: PublicStory[];
@@ -27,6 +32,9 @@ export function HomeExperience({
   products,
   categories,
   categoryIcons,
+  categoryImages,
+  categoryCards = false,
+  categoriesNavList,
   banners,
   offers,
   stories,
@@ -54,6 +62,9 @@ export function HomeExperience({
         initialProducts={products}
         initialCategories={categories}
         initialCategoryIcons={categoryIcons}
+        initialCategoryImages={categoryImages}
+        categoryCards={categoryCards}
+        categoriesNavList={categoriesNavList}
         initialBanners={banners}
         initialOffers={offers}
         initialStories={stories}

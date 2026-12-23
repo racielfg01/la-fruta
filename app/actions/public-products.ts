@@ -97,21 +97,26 @@ export async function getPublicProducts() {
       products = products.filter((p: any) => p.is_visible !== false);
     }
     const categories = await loadWithRetry(() =>
-      getAllRecords(pb, 'categories', { sort: 'name', fields: 'id,name,icon' })
+      getAllRecords(pb, 'categories', { sort: 'name', fields: 'id,name,icon,image' })
     );
     const categoryIcons: Record<string, string> = {};
+    const categoryImages: Record<string, string> = {};
     for (const category of categories) {
       if (isValidCategoryIcon(category.icon)) {
         categoryIcons[category.name] = category.icon;
+      }
+      if (category.name && category.image) {
+        categoryImages[category.name] = category.image;
       }
     }
     return {
       products: products.map(mapProduct),
       categories: categories.map((c: any) => c.name),
       categoryIcons,
+      categoryImages,
     };
   } catch (error) {
     console.error('Error fetching public products:', error);
-    return { products: [], categories: [], categoryIcons: {} };
+    return { products: [], categories: [], categoryIcons: {}, categoryImages: {} };
   }
 }

@@ -33,15 +33,24 @@ const CONTENT_TYPES: Record<string, string> = {
   ".svg": "image/svg+xml",
 };
 
-function contentTypeFor(src: string) {
+function contentTypeFor(src: string, buf?: Buffer) {
   const ext = path.extname(src.split("?")[0]).toLowerCase();
-  return CONTENT_TYPES[ext] || "application/octet-stream";
+  if (CONTENT_TYPES[ext]) return CONTENT_TYPES[ext];
+  // UploadThing sirve los SVG sin extensión y como application/octet-stream:
+  // el navegador no los pinta como imagen. Se reconoce por el contenido.
+  if (buf) {
+    const head = buf.subarray(0, 512).toString("utf8").trimStart();
+    if (head.startsWith("<svg") || (head.startsWith("<?xml") && head.includes("<svg"))) {
+      return "image/svg+xml";
+    }
+  }
+  return "application/octet-stream";
 }
 
 function originalResponse(src: string, buf: Buffer) {
   return new NextResponse(new Uint8Array(buf), {
     headers: {
-      "Content-Type": contentTypeFor(src),
+      "Content-Type": contentTypeFor(src, buf),
       "Cache-Control": "public, max-age=31536000, immutable",
     },
   });
@@ -97,10 +106,17 @@ export async function GET(req: NextRequest) {
   const remote = isRemote(src);
   const sharp = await loadSharp();
 
-  // Sin optimizador: no gastamos egress de servidor; el navegador va directo al
-  // origen para las remotas, y para las locales servimos el archivo tal cual.
+  // Sin optimizador: para las remotas el navegador va directo al origen.
+  // Si hay que corregir el tipo (SVG sin extensión), se sirve el contenido.
   if (!sharp) {
-    if (remote) return redirectTo(src);
+    if (remote) {
+      try {
+        const buf = await readSource(src);
+        return originalResponse(src, buf);
+      } catch {
+        return redirectTo(src);
+      }
+    }
     try {
       return originalResponse(src, await readSource(src));
     } catch {

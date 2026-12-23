@@ -52,7 +52,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const [{ products, categories, categoryIcons }, banners, settings, offersResult, stories] = await Promise.all([
+  const [{ products, categories, categoryIcons, categoryImages }, banners, settings, offersResult, stories] = await Promise.all([
     getPublicProducts(),
     getPublicBanners(),
     getPublicSettings(),
@@ -62,6 +62,8 @@ export default async function HomePage() {
   const offers = offersResult.success ? offersResult.data : []
   const showHomeBanners = settings.showHomeBanners !== false
   const visibleBanners = showHomeBanners ? banners : []
+  const categoryCards = settings.categoryCards === true
+  const categoriesNavList = settings.categoriesNavList ?? []
 
   const storeName = settings.storeName || SITE_NAME
   const phone = settings.whatsappPhone || WHATSAPP_PHONE
@@ -117,6 +119,9 @@ export default async function HomePage() {
         products={products as unknown as Product[]}
         categories={categories}
         categoryIcons={categoryIcons}
+        categoryImages={categoryImages}
+        categoryCards={categoryCards}
+        categoriesNavList={categoriesNavList}
         banners={visibleBanners}
         offers={offers}
         stories={stories}

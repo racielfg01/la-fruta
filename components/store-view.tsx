@@ -119,6 +119,8 @@ interface StoreViewProps {
   initialProducts?: Product[];
   initialCategories?: string[];
   initialCategoryIcons?: Record<string, string>;
+  /** Imagen real de cada categoría (la misma que se ve en el admin). */
+  initialCategoryImages?: Record<string, string>;
   initialBanners?: Banner[];
   /** Ofertas vigentes resueltas en el servidor. */
   initialOffers?: PublicOffer[];
@@ -128,6 +130,10 @@ interface StoreViewProps {
   locationPromptEnabled?: boolean;
   /** Permite ocultar los banners de la portada desde configuración. */
   showHomeBanners?: boolean;
+  /** Menú de categorías como tarjetas con imagen (ajuste del admin). */
+  categoryCards?: boolean;
+  /** Categorías elegidas para el menú, en orden (vacío = todas). */
+  categoriesNavList?: string[];
   /** Contenido del servidor que va justo antes del footer. */
   children?: ReactNode;
 }
@@ -136,11 +142,14 @@ export function StoreView({
   initialProducts,
   initialCategories,
   initialCategoryIcons,
+  initialCategoryImages,
   initialBanners,
   initialOffers,
   initialStories,
   locationPromptEnabled = true,
   showHomeBanners = true,
+  categoryCards = false,
+  categoriesNavList,
   children,
 }: StoreViewProps = {}) {
   const hasServerProducts = (initialProducts?.length ?? 0) > 0;
@@ -154,6 +163,9 @@ export function StoreView({
   );
   const [categoryIcons, setCategoryIcons] = useState<Record<string, string>>(
     initialCategoryIcons ?? {}
+  );
+  const [categoryImages, setCategoryImages] = useState<Record<string, string>>(
+    initialCategoryImages ?? {}
   );
   const [loading, setLoading] = useState(!hasServerProducts);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -247,7 +259,7 @@ export function StoreView({
       setLoading(true);
       setLoadError(null);
       try {
-        const [{ products: prods, categories: cats, categoryIcons: icons }, bannersData, offersRes, storiesData] =
+        const [{ products: prods, categories: cats, categoryIcons: icons, categoryImages: imgs }, bannersData, offersRes, storiesData] =
           await Promise.all([getPublicProducts(), getPublicBanners(), getPublicOffers(), getPublicStories()]);
         const prodsWithNumberPrice = prods.map((p) => ({
           ...p,
@@ -257,6 +269,7 @@ export function StoreView({
         setBanners(bannersData);
         setCategories(cats);
         setCategoryIcons(icons ?? {});
+        setCategoryImages(imgs ?? {});
         if (offersRes.success) setOffers(offersRes.data);
         setStories(storiesData);
         if (prods.length === 0) setLoadError("No hay productos disponibles");
@@ -946,6 +959,9 @@ export function StoreView({
       <MobileBottomNav
         categories={categories}
         categoryCounts={categoryCounts}
+        categoryImages={categoryImages}
+        categoryCards={categoryCards}
+        categoriesNavList={categoriesNavList}
         selectedCategories={selectedCategories}
         toggleCategory={toggleCategory}
         clearCategories={() => setSelectedCategories([])}

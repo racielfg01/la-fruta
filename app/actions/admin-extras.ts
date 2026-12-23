@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { requirePermission } from '@/lib/admin-auth';
 import { getAdminPB, getTokenPB, getAllRecords, sanitize } from '@/lib/pocketbase';
 import type PocketBase from 'pocketbase';
@@ -378,6 +379,8 @@ const EMPTY_SETTINGS = {
   freeShippingMin: 0,
   storeSchedule: 'Lunes a sábado, 8:00 AM - 6:00 PM',
   showHomeBanners: true,
+  categoryCards: false,
+  categoriesNavList: [] as string[],
 };
 
 export async function getSettingsAction(token: string) {
@@ -410,6 +413,10 @@ export async function getSettingsAction(token: string) {
     freeShippingMin: Number(s.free_shipping_min) || 0,
     storeSchedule: s.store_schedule || EMPTY_SETTINGS.storeSchedule,
     showHomeBanners: s.show_home_banners !== false,
+    categoryCards: s.category_cards === true,
+    categoriesNavList: Array.isArray(s.categories_nav_list)
+      ? (s.categories_nav_list as unknown[]).filter((n): n is string => typeof n === 'string')
+      : [],
   };
 }
 
@@ -459,10 +466,23 @@ export async function updateSettingsAction(data: Partial<typeof EMPTY_SETTINGS>,
   if (data.showHomeBanners !== undefined) {
     body.show_home_banners = data.showHomeBanners === true;
   }
-  if (recs[0]) {
-    return pb.collection('settings').update(recs[0].id, body);
+  if (data.categoryCards !== undefined) {
+    body.category_cards = data.categoryCards === true;
   }
-  return pb.collection('settings').create(body);
+  if (data.categoriesNavList !== undefined) {
+    body.categories_nav_list = Array.isArray(data.categoriesNavList)
+      ? data.categoriesNavList.filter((n) => typeof n === 'string' && n.trim())
+      : [];
+  }
+  if (recs[0]) {
+    const updated = await pb.collection('settings').update(recs[0].id, body);
+    // La portada guarda los ajustes en caché: que se vea el cambio al momento.
+    revalidatePath('/');
+    return updated;
+  }
+  const created = await pb.collection('settings').create(body);
+  revalidatePath('/');
+  return created;
 }
 // ── Banners (franjas de la portada) ──
 

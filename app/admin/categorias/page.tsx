@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/table";
 import { Plus, Pencil, Trash2, Tags, Package, ImageIcon, Loader2 } from "lucide-react";
 import { ImageUpload } from "@/components/upload-button";
+import { CategoryNavCard } from "./category-nav-card";
 
 import { Switch } from "@/components/ui/switch";
 import { CATEGORY_ICON_OPTIONS, categoryIcon } from "@/lib/category-icons";
@@ -155,6 +156,9 @@ function CategoriesAdmin() {
           Nueva Categoría
         </Button>
       </div>
+
+      {/* Menú de categorías de la tienda móvil */}
+      <CategoryNavCard categoryNames={categories.map((c) => c.name)} />
 
       {/* Mobile: Categories Grid */}
       <div className="block md:hidden">

@@ -1,25 +1,32 @@
 'use server';
 
 import { getPB, getAllRecords } from '@/lib/pocketbase';
+import {
+  buildLocationSelectorOptions,
+  filterActiveDeliveryZones,
+} from '@/lib/location-options';
 
 // ── Provinces / Municipalities ──
 
+async function loadPublicLocations(pb: ReturnType<typeof getPB>) {
+  const [provinces, municipalities] = await Promise.all([
+    getAllRecords(pb, 'provinces', { sort: 'name' }),
+    getAllRecords(pb, 'municipalities', { sort: 'name', expand: 'province' }),
+  ]);
+  return {
+    provinces: provinces.map((p: any) => ({ id: p.id, name: p.name, active: p.active !== false })),
+    municipalities: municipalities.map((m: any) => ({
+      id: m.id,
+      name: m.name,
+      active: m.active !== false,
+      province: m.expand?.province?.id || m.province || '',
+    })),
+  };
+}
+
 export async function getPublicLocations() {
   try {
-    const pb = getPB();
-    const [provinces, municipalities] = await Promise.all([
-      getAllRecords(pb, 'provinces', { sort: 'name' }),
-      getAllRecords(pb, 'municipalities', { sort: 'name', expand: 'province' }),
-    ]);
-    return {
-      provinces: provinces.map((p: any) => ({ id: p.id, name: p.name, active: p.active !== false })),
-      municipalities: municipalities.map((m: any) => ({
-        id: m.id,
-        name: m.name,
-        active: m.active !== false,
-        province: m.expand?.province?.id || m.province || '',
-      })),
-    };
+    return await loadPublicLocations(getPB());
   } catch (error) {
     console.error('Error fetching locations:', error);
     return { provinces: [], municipalities: [] };
@@ -77,10 +84,11 @@ export async function getPublicPaymentMethods(): Promise<PublicPaymentMethod[]> 
 export async function getPublicDeliveryZones() {
   try {
     const pb = getPB();
-    const zones = await getAllRecords(pb, 'delivery_zones', {
-      sort: 'name',
-    });
-    return zones.map((z: any) => ({
+    const [zones, locations] = await Promise.all([
+      getAllRecords(pb, 'delivery_zones', { sort: 'name' }),
+      loadPublicLocations(pb),
+    ]);
+    const mapped = zones.map((z: any) => ({
       id: z.id,
       name: z.name || '',
       minDistance: Number(z.min_distance) || 0,
@@ -91,6 +99,10 @@ export async function getPublicDeliveryZones() {
       province: z.province || '',
       municipality: z.municipality || '',
     }));
+    return filterActiveDeliveryZones(
+      mapped,
+      buildLocationSelectorOptions(locations)
+    );
   } catch (error) {
     console.error('Error fetching delivery zones:', error);
     return [];

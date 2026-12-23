@@ -284,7 +284,7 @@ describe("cableado de las ofertas públicas", () => {
   });
 
   test("la página de ofertas existe con metadatos y listado", () => {
-    expect(pagina).toContain("export const metadata");
+    expect(pagina).toContain("export async function generateMetadata");
     expect(pagina).toContain("getPublicOffers");
     expect(pagina).toContain('alternates: { canonical: "/ofertas" }');
   });

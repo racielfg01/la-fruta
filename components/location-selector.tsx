@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/select";
 import { MapPin, RefreshCw, ChevronRight, AlertTriangle } from "lucide-react";
 import { getPublicLocations } from "@/app/actions/public";
+import { buildLocationSelectorOptions } from "@/lib/location-options";
 
 interface Municipality {
   id: string;
@@ -52,9 +53,8 @@ export function LocationSelector({
     getPublicLocations()
       .then((data) => {
         if (cancelled) return;
-        const activeMunicipalities = data.municipalities.filter((m) => m.active !== false);
-        const activeProvinceIds = new Set(activeMunicipalities.map((m) => m.province));
-        const activeProvinces = data.provinces.filter((p) => activeProvinceIds.has(p.id));
+        const { provinces: activeProvinces, municipalities: activeMunicipalities } =
+          buildLocationSelectorOptions(data);
         setProvinces(activeProvinces);
         setMunicipalities(activeMunicipalities);
         if (activeProvinces.length === 0) setError("empty");

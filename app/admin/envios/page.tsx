@@ -59,6 +59,7 @@ import {
 import { toast } from "@/lib/toast";
 import { useCurrency } from "@/lib/currency";
 import { getPublicLocations } from "@/app/actions/public";
+import { inactiveLocationLabels, isZoneHiddenByLocation } from "@/lib/location-options";
 import { applyDeliveryZoneImportAction } from "@/app/actions/admin";
 import {
   buildZoneTemplateRows,
@@ -88,8 +89,8 @@ export default function DeliveryAdmin() {
   const [formData, setFormData] = useState(emptyZone);
   const [zoneToDelete, setZoneToDelete] = useState<string | null>(null);
 
-  const [provinces, setProvinces] = useState<{ id: string; name: string }[]>([]);
-  const [municipalities, setMunicipalities] = useState<{ id: string; name: string; id_provincia: string }[]>([]);
+  const [provinces, setProvinces] = useState<{ id: string; name: string; active: boolean }[]>([]);
+  const [municipalities, setMunicipalities] = useState<{ id: string; name: string; id_provincia: string; province: string; active: boolean }[]>([]);
 
   const token = useAuthStore((s) => s.token);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -106,12 +107,25 @@ export default function DeliveryAdmin() {
         id: m.id,
         name: m.name,
         id_provincia: m.province || m.id_provincia || '',
+        province: m.province || '',
+        active: m.active,
       })));
     });
   }, []);
 
   const provinceName = (id?: string) => provinces.find((p) => p.id === id)?.name ?? "";
   const municipalityName = (id?: string) => municipalities.find((m) => m.id === id)?.name ?? "";
+  const inactiveProvince = (id?: string) =>
+    provinces.some((p) => p.id === id && p.active === false);
+  const inactiveMunicipality = (id?: string) =>
+    municipalities.some((m) => m.id === id && m.active === false);
+  const inactiveFormLocations = inactiveLocationLabels(
+    formData.province || "",
+    formData.municipality || "",
+    { provinces, municipalities }
+  );
+  const hiddenByLocation = (zone: DeliveryZone) =>
+    isZoneHiddenByLocation(zone, { provinces, municipalities });
   // Las zonas sin ubicación asignada muestran "Sin asignar" en vez de texto vacío.
   const provinceLabel = (id?: string) => provinceName(id) || "Sin provincia asignada";
   const municipalityLabel = (id?: string) => municipalityName(id) || "Sin municipio asignado";
@@ -349,13 +363,18 @@ export default function DeliveryAdmin() {
       : 0;
 
   const ZoneRow = ({ zone }: { zone: DeliveryZone }) => (
-    <TableRow className={!zone.active ? "opacity-60" : ""}>
+    <TableRow className={!zone.active || hiddenByLocation(zone) ? "opacity-60" : ""}>
       <TableCell>
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-muted">
             <MapPin className="h-4 w-4 text-primary" />
           </div>
           <span className="font-medium">{zone.name}</span>
+          {hiddenByLocation(zone) && (
+            <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive">
+              Oculta por ubicación
+            </span>
+          )}
         </div>
       </TableCell>
       <TableCell>
@@ -404,13 +423,18 @@ export default function DeliveryAdmin() {
   );
 
   const ZoneCard = ({ zone }: { zone: DeliveryZone }) => (
-    <Card key={zone.id} className={!zone.active ? "opacity-60" : ""}>
+    <Card key={zone.id} className={!zone.active || hiddenByLocation(zone) ? "opacity-60" : ""}>
       <CardContent className="p-3 sm:p-4">
         <div className="flex items-start justify-between gap-2 sm:gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-2">
               <MapPin className="h-4 w-4 shrink-0 text-primary" />
               <span className="min-w-0 break-words font-medium text-sm sm:text-base">{zone.name}</span>
+              {hiddenByLocation(zone) && (
+                <span className="shrink-0 rounded bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive">
+                  Oculta por ubicación
+                </span>
+              )}
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1.5">
               <p className="text-xs text-muted-foreground">
@@ -563,7 +587,7 @@ export default function DeliveryAdmin() {
             Zonas por Provincia
           </CardTitle>
           <CardDescription>
-            Zonas agrupadas por provincia y municipio. Las zonas inactivas aparecen atenuadas.
+            Zonas agrupadas por provincia y municipio. Las zonas inactivas o de ubicaciones deshabilitadas aparecen atenuadas y marcadas.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -583,6 +607,11 @@ export default function DeliveryAdmin() {
                     <div className="flex items-center gap-2">
                       {provIsOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                       <span className="font-medium text-sm">{provinceLabel(provId)}</span>
+                      {inactiveProvince(provId) && (
+                        <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive">
+                          Deshabilitada
+                        </span>
+                      )}
                       <span className="text-xs text-muted-foreground">
                         {activeCount}/{totalZones} zonas activas
                       </span>
@@ -609,6 +638,11 @@ export default function DeliveryAdmin() {
                                 <div className="flex items-center gap-2">
                                   {munIsOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
                                   <span className="text-xs font-medium">{municipalityLabel(munId)}</span>
+                                  {inactiveMunicipality(munId) && (
+                                    <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive">
+                                      Deshabilitado
+                                    </span>
+                                  )}
                                   <span className="text-xs text-muted-foreground">({zones.length})</span>
                                 </div>
                               </button>
@@ -647,6 +681,11 @@ export default function DeliveryAdmin() {
                       {provIsOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                       <MapPin className="h-4 w-4 text-primary" />
                       <span className="font-medium">{provinceLabel(provId)}</span>
+                      {inactiveProvince(provId) && (
+                        <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive">
+                          Deshabilitada
+                        </span>
+                      )}
                       <span className="text-sm text-muted-foreground">
                         {activeCount}/{totalZones} zonas activas
                       </span>
@@ -673,6 +712,11 @@ export default function DeliveryAdmin() {
                                 <div className="flex items-center gap-2">
                                   {munIsOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
                                   <span className="text-sm font-medium">{municipalityLabel(munId)}</span>
+                                  {inactiveMunicipality(munId) && (
+                                    <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive">
+                                      Deshabilitado
+                                    </span>
+                                  )}
                                   <span className="text-xs text-muted-foreground">({zones.length} zonas)</span>
                                 </div>
                               </button>
@@ -727,6 +771,11 @@ export default function DeliveryAdmin() {
                     <p className="text-sm font-medium truncate">{zone.name}</p>
                     <p className="text-xs text-muted-foreground">
                       {provinceLabel(zone.province)} · {municipalityLabel(zone.municipality)} · {zone.minDistance}-{zone.maxDistance}km
+                      {hiddenByLocation(zone) && (
+                        <span className="ml-1 font-medium text-destructive">
+                          · Oculta por ubicación
+                        </span>
+                      )}
                     </p>
                   </div>
                 </div>
@@ -887,7 +936,9 @@ export default function DeliveryAdmin() {
                 >
                   <option value="">Sin provincia</option>
                   {provinces.map((p) => (
-                    <option key={p.id} value={p.id}>{p.name}</option>
+                    <option key={p.id} value={p.id}>
+                      {p.name}{p.active === false ? " (deshabilitada)" : ""}
+                    </option>
                   ))}
                 </select>
               </Field>
@@ -903,11 +954,22 @@ export default function DeliveryAdmin() {
                   {municipalities
                     .filter((m) => m.id_provincia === formData.province)
                     .map((m) => (
-                      <option key={m.id} value={m.id}>{m.name}</option>
+                      <option key={m.id} value={m.id}>
+                        {m.name}{m.active === false ? " (deshabilitado)" : ""}
+                      </option>
                     ))}
                 </select>
               </Field>
             </div>
+            {inactiveFormLocations.length > 0 && (
+              <p className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>
+                  {inactiveFormLocations.join(" · ")}: esta zona no se mostrará a los clientes
+                  hasta habilitar esas ubicaciones.
+                </span>
+              </p>
+            )}
 
             <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
               <Field>

@@ -34,6 +34,7 @@ import { useSettingsStore } from "@/lib/settings-store";
 import { buildPaymentOptions, type PaymentOption } from "@/lib/payment-options";
 import { useAuthStore } from "@/lib/auth-context";
 import { getPublicDeliveryZones } from "@/app/actions/public";
+import { useRefreshCartPrices } from "@/lib/use-refresh-cart-prices";
 import type { DeliveryZone } from "@/lib/admin-store";
 import {
   ShoppingBag,
@@ -190,6 +191,8 @@ export default function CheckoutPage() {
   const router = useRouter();
   const { items, clearCart, setDeliveryLocation, userLocation, hasUsdOnlyOffer } =
     useCartStore();
+  // El resumen debe mostrar los precios actuales, no los guardados al añadir.
+  useRefreshCartPrices();
   const {
     user,
     isAuthenticated,

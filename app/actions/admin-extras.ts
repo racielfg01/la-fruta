@@ -477,11 +477,19 @@ export async function updateSettingsAction(data: Partial<typeof EMPTY_SETTINGS>,
   if (recs[0]) {
     const updated = await pb.collection('settings').update(recs[0].id, body);
     // La portada guarda los ajustes en caché: que se vea el cambio al momento.
-    revalidatePath('/');
+    try {
+      revalidatePath('/');
+    } catch {
+      // Fuera de una petición (pruebas unitarias) no hay caché que invalidar.
+    }
     return updated;
   }
   const created = await pb.collection('settings').create(body);
-  revalidatePath('/');
+  try {
+    revalidatePath('/');
+  } catch {
+    // Fuera de una petición (pruebas unitarias) no hay caché que invalidar.
+  }
   return created;
 }
 // ── Banners (franjas de la portada) ──

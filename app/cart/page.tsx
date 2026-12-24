@@ -22,6 +22,7 @@ import { ProductImage } from "@/components/product-image";
 import SavingHint from "@/components/saving-hint";
 import { decodeSharedCart, encodeSharedCart } from "@/lib/shared-cart";
 import { getPublicProductsByIds, getPublicOffersByIds } from "@/app/actions/public";
+import { useRefreshCartPrices } from "@/lib/use-refresh-cart-prices";
 import { toast } from "@/lib/toast";
 import {
   Minus,
@@ -54,6 +55,9 @@ export default function CartPage() {
   );
   const loadWaitlist = useWaitlistStore((state) => state.load);
   const waitlistItems = useWaitlistStore((state) => state.items);
+
+  // Si el admin cambió precios, el carrito guardado en el navegador se pone al día.
+  useRefreshCartPrices(!isImportingShared);
 
   // La pestaña de espera necesita sesión: se carga al entrar en ella y al
   // cambiar de usuario; al cerrar sesión se vacía para no mostrar la de otro.

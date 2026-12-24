@@ -12,6 +12,7 @@ import { deliveryRatingFromRecord } from '@/lib/order-ratings';
 import { isValidCategoryIcon } from '@/lib/category-icons';
 import { notifyNewUser } from '@/lib/push/notify';
 import { after } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import type PocketBase from 'pocketbase';
 import { Product } from '@/lib/store';
 import { Category, DeliveryZone, User, Order, Currency } from '@/lib/admin-store';
@@ -31,6 +32,19 @@ async function getDataPB(token: string): Promise<PocketBase> {
     return await getAdminPB();
   } catch {
     return getTokenPB(token);
+  }
+}
+
+/**
+ * La portada, las categorías y las fichas de producto se sirven con caché.
+ * Al guardar productos u ofertas (precio, stock, visibilidad) se invalida el
+ * catálogo entero para que el cambio se vea en la siguiente visita.
+ */
+function revalidateStorefront() {
+  try {
+    revalidatePath('/', 'layout');
+  } catch {
+    // Fuera de una petición (pruebas unitarias) no hay caché que invalidar.
   }
 }
 
@@ -228,6 +242,7 @@ export async function addProductAction(product: Product, token: string) {
     product_locations: JSON.stringify(product.productLocations || []),
     price_margin: product.priceMargin ?? null,
   });
+  revalidateStorefront();
   return { ...product, id: record.id };
 }
 
@@ -258,6 +273,7 @@ export async function editProductAction(id: string, data: Partial<Product>, toke
   }
   if (Object.keys(updateData).length === 0) return;
   await pb.collection('products').update(id, updateData);
+  revalidateStorefront();
 }
 
 type ProductPriceUpdates = { id: string; price: number }[];
@@ -280,6 +296,7 @@ export async function applyProductPriceImportAction(
     updated += 1;
   }
 
+  if (updated > 0) revalidateStorefront();
   return { updated };
 }
 
@@ -287,6 +304,7 @@ export async function removeProductAction(id: string, token: string) {
   await requirePermission(token, 'products');
   const pb = await getDataPB(token);
   await pb.collection('products').delete(id);
+  revalidateStorefront();
 }
 
 export async function addCategoryAction(category: Category, token: string) {
@@ -299,6 +317,7 @@ export async function addCategoryAction(category: Category, token: string) {
     image: category.image,
     ...(isValidCategoryIcon(category.icon) ? { icon: category.icon } : {}),
   });
+  revalidateStorefront();
   return { ...category, id: record.id };
 }
 
@@ -315,12 +334,14 @@ export async function editCategoryAction(id: string, data: Partial<Category>, to
   }
   if (Object.keys(updateData).length === 0) return;
   await pb.collection('categories').update(id, updateData);
+  revalidateStorefront();
 }
 
 export async function removeCategoryAction(id: string, token: string) {
   await requirePermission(token, 'products');
   const pb = await getDataPB(token);
   await pb.collection('categories').delete(id);
+  revalidateStorefront();
 }
 
 export async function addDeliveryZoneAction(zone: DeliveryZone, token: string) {
@@ -604,6 +625,7 @@ export async function addOfferAction(data: OfferInput, token: string): Promise<A
     active: !!data.active,
     usd_only: data.usdOnly ?? true,
   });
+  revalidateStorefront();
   return toAdminOffer(record as Record<string, any>);
 }
 
@@ -630,6 +652,7 @@ export async function editOfferAction(id: string, data: Partial<OfferInput>, tok
     return toAdminOffer(current as Record<string, any>);
   }
   const record = await pb.collection('offers').update(id, updateData);
+  revalidateStorefront();
   return toAdminOffer(record as Record<string, any>);
 }
 
@@ -637,6 +660,7 @@ export async function removeOfferAction(id: string, token: string) {
   await requirePermission(token, 'offers');
   const pb = await getDataPB(token);
   await pb.collection('offers').delete(id);
+  revalidateStorefront();
 }
 
 /**
@@ -716,5 +740,6 @@ export async function applyOfferImportAction(
     }
     throw error;
   }
+  if (created.length > 0) revalidateStorefront();
   return { created };
 }

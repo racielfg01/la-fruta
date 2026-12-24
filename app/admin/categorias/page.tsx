@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, useEffect } from "react";
+import { Suspense, useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAdminStore, Category } from "@/lib/admin-store";
 import { Button } from "@/components/ui/button";
@@ -34,13 +34,29 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Pencil, Trash2, Tags, Package, ImageIcon, Loader2 } from "lucide-react";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  Tags,
+  Package,
+  Loader2,
+  ArrowUp,
+  ArrowDown,
+  Save,
+  RotateCcw,
+  LayoutGrid,
+} from "lucide-react";
 import { ImageUpload } from "@/components/upload-button";
-import { CategoryNavCard } from "./category-nav-card";
-
 import { Switch } from "@/components/ui/switch";
 import { CATEGORY_ICON_OPTIONS, categoryIcon } from "@/lib/category-icons";
 import { isSvgImageUrl } from "@/lib/image-url";
+import { useAuthStore } from "@/lib/auth-context";
+import { toast } from "@/lib/toast";
+import {
+  getSettingsAction,
+  updateSettingsAction,
+} from "@/app/actions/admin-extras";
 
 const emptyCategory: Omit<Category, "id"> = {
   name: "",
@@ -70,6 +86,81 @@ function CategoriesAdmin() {
   const [formData, setFormData] = useState(emptyCategory);
   const [categoryToDelete, setCategoryToDelete] = useState<string | null>(null);
   const [imageUploaded, setImageUploaded] = useState(false);
+
+  // Menú móvil: tarjetas con imagen y orden de las categorías.
+  const token = useAuthStore((s) => s.token);
+  const [cards, setCards] = useState(false);
+  const [savedCards, setSavedCards] = useState(false);
+  const [order, setOrder] = useState<string[]>([]);
+  const [savedOrder, setSavedOrder] = useState<string[]>([]);
+  const [menuLoading, setMenuLoading] = useState(true);
+  const [menuSaving, setMenuSaving] = useState(false);
+
+  const categoryNames = categories.map((c) => c.name);
+  const namesKey = categoryNames.join("|");
+
+  useEffect(() => {
+    if (!token) return;
+    getSettingsAction(token)
+      .then((s) => {
+        const nombres = namesKey ? namesKey.split("|") : [];
+        const guardadas = (s.categoriesNavList ?? []).filter((n) =>
+          nombres.includes(n),
+        );
+        const orden = [
+          ...guardadas,
+          ...nombres.filter((n) => !guardadas.includes(n)),
+        ];
+        setCards(s.categoryCards === true);
+        setSavedCards(s.categoryCards === true);
+        setOrder(orden);
+        setSavedOrder(orden);
+      })
+      .catch(() => toast.error("No se pudo cargar el orden de categorías"))
+      .finally(() => setMenuLoading(false));
+    // namesKey cambia cuando se crea o borra una categoría.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, namesKey]);
+
+  const moveCategory = useCallback((name: string, dir: -1 | 1) => {
+    setOrder((prev) => {
+      const at = prev.indexOf(name);
+      if (at < 0) return prev;
+      const to = at + dir;
+      if (to < 0 || to >= prev.length) return prev;
+      const next = [...prev];
+      [next[at], next[to]] = [next[to], next[at]];
+      return next;
+    });
+  }, []);
+
+  const menuDirty =
+    cards !== savedCards ||
+    order.length !== savedOrder.length ||
+    order.some((n, i) => n !== savedOrder[i]);
+
+  const handleSaveMenu = async () => {
+    if (!token) return;
+    setMenuSaving(true);
+    try {
+      await updateSettingsAction(
+        { categoryCards: cards, categoriesNavList: order },
+        token,
+      );
+      setSavedCards(cards);
+      setSavedOrder(order);
+      toast.success("Orden de categorías guardado");
+    } catch {
+      toast.error("No se pudo guardar el orden de categorías");
+    } finally {
+      setMenuSaving(false);
+    }
+  };
+
+  const handleResetMenu = () => {
+    setCards(savedCards);
+    setOrder(savedOrder);
+  };
 
   useEffect(() => {
     if (searchParams.get("action") === "new") {
@@ -157,105 +248,66 @@ function CategoriesAdmin() {
         </Button>
       </div>
 
-      {/* Menú de categorías de la tienda móvil */}
-      <CategoryNavCard categoryNames={categories.map((c) => c.name)} />
-
-      {/* Mobile: Categories Grid */}
-      <div className="block md:hidden">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {categories.map((category) => {
-            const productCount = getProductCount(category.name);
-            return (
-              <Card key={category.id} className="overflow-hidden">
-                <div className="aspect-video relative overflow-hidden">
-                  <img
-                    src={category.image || '/placeholder.svg'}
-                    alt={category.name}
-                    className={`h-full w-full ${isSvgImageUrl(category.image) ? "object-contain" : "object-cover"}`}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                  <div className="absolute bottom-3 left-3">
-                    <h3 className="text-lg font-semibold text-white">
-                      {category.name}
-                    </h3>
-                  </div>
-                </div>
-                <CardContent className="p-4">
-                  <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
-                    {category.description}
-                  </p>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                      <Package className="h-4 w-4" />
-                      <span>{productCount} productos</span>
-                    </div>
-                    <div className="flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleEditCategory(category)}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-destructive hover:text-destructive"
-                        onClick={() => handleDeleteClick(category.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-
-        {categories.length === 0 && (
-          <Card>
-            <CardContent className="flex flex-col items-center justify-center py-16">
-              <Tags className="h-12 w-12 text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">No hay categorías</h3>
-              <p className="text-muted-foreground text-center mb-4">
-                Comienza creando tu primera categoría para organizar tus productos.
+      {/* Lista de categorías: una sola tabla para móvil y escritorio */}
+      <Card className="overflow-hidden">
+        <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-1.5">
+            <CardTitle className="flex items-center gap-2">
+              <Tags className="h-5 w-5" />
+              Lista de Categorías ({categories.length})
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              El orden de las filas es el que se ve en el menú de la tienda
+              móvil.
+            </p>
+          </div>
+          <div className="flex items-start gap-4 rounded-lg border p-3">
+            <div>
+              <p className="flex items-center gap-2 text-sm font-medium">
+                <LayoutGrid className="h-4 w-4" />
+                Tarjetas con imagen
               </p>
-              <Button onClick={handleNewCategory}>
-                <Plus className="mr-2 h-4 w-4" />
-                Crear Categoría
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-      </div>
-
-      {/* Desktop: Categories Table */}
-      <Card className="hidden overflow-hidden md:block">
-        <CardHeader>
-          <CardTitle>Lista de Categorías ({categories.length})</CardTitle>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Apagado: botones redondos.
+              </p>
+            </div>
+            <Switch
+              checked={cards}
+              onCheckedChange={setCards}
+              aria-label="Tarjetas con imagen"
+            />
+          </div>
         </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Imagen</TableHead>
-                  <TableHead>Nombre</TableHead>
-                  <TableHead>Descripción</TableHead>
-                  <TableHead className="text-center">Productos</TableHead>
-                  <TableHead className="text-center">Visible</TableHead>
-                  <TableHead className="text-center">Habilitada</TableHead>
-                  <TableHead className="text-right">Acciones</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {categories.map((category) => {
-                  const productCount = getProductCount(category.name);
-                  return (
-                    <TableRow key={category.id} className={category.active ? "" : "opacity-60"}>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
+        <CardContent className="space-y-4">
+          {menuLoading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table className="min-w-[760px]">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Imagen</TableHead>
+                    <TableHead>Nombre</TableHead>
+                    <TableHead>Descripción</TableHead>
+                    <TableHead className="text-center">Productos</TableHead>
+                    <TableHead className="text-center">Orden</TableHead>
+                    <TableHead className="text-right">Acciones</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {order.map((name, index) => {
+                    const category = categories.find((c) => c.name === name);
+                    if (!category) return null;
+                    const productCount = getProductCount(category.name);
+                    const percentage =
+                      products.length > 0
+                        ? Math.round((productCount / products.length) * 100)
+                        : 0;
+                    return (
+                      <TableRow key={category.id}>
+                        <TableCell>
                           <div className="h-10 w-10 rounded-md overflow-hidden border shrink-0">
                             <img
                               src={category.image || '/placeholder.svg'}
@@ -263,102 +315,125 @@ function CategoriesAdmin() {
                               className={`h-full w-full ${isSvgImageUrl(category.image) ? "object-contain" : "object-cover"}`}
                             />
                           </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <span className="font-medium">{category.name}</span>
-                      </TableCell>
-                      <TableCell>
-                        <span className="text-sm text-muted-foreground line-clamp-1">
-                          {category.description || "Sin descripción"}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <div className="flex items-center justify-center gap-1 text-sm">
-                          <Package className="h-4 w-4 text-muted-foreground" />
-                          <span>{productCount}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <Switch
-                          checked={category.active}
-                          onCheckedChange={(v) => updateCategory(category.id, { active: v })}
-                        />
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <Switch
-                          checked={category.habilitada}
-                          onCheckedChange={(v) => updateCategory(category.id, { habilitada: v })}
-                        />
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleEditCategory(category)}
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="text-destructive hover:text-destructive"
-                            onClick={() => handleDeleteClick(category.id)}
-                          >
-                            <Trash2 className="h-4 w-4" />
+                        </TableCell>
+                        <TableCell>
+                          <span className="font-medium">{category.name}</span>
+                        </TableCell>
+                        <TableCell>
+                          <span className="text-sm text-muted-foreground line-clamp-1">
+                            {category.description || "Sin descripción"}
+                          </span>
+                        </TableCell>
+                        <TableCell className="min-w-[160px]">
+                          <div className="flex items-center gap-2 text-sm">
+                            <Package className="h-4 w-4 shrink-0 text-muted-foreground" />
+                            <span className="whitespace-nowrap tabular-nums">
+                              {productCount} ({percentage}%)
+                            </span>
+                          </div>
+                          <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-muted">
+                            <div
+                              className="h-full bg-primary transition-all"
+                              style={{ width: `${percentage}%` }}
+                            />
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center justify-center gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              disabled={index === 0}
+                              onClick={() => moveCategory(name, -1)}
+                              aria-label={`Subir ${name}`}
+                            >
+                              <ArrowUp className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              disabled={index === order.length - 1}
+                              onClick={() => moveCategory(name, 1)}
+                              aria-label={`Bajar ${name}`}
+                            >
+                              <ArrowDown className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleEditCategory(category)}
+                              aria-label={`Editar ${category.name}`}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="text-destructive hover:text-destructive"
+                              onClick={() => handleDeleteClick(category.id)}
+                              aria-label={`Eliminar ${category.name}`}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                  {categories.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={6} className="py-10 text-center">
+                        <div className="flex flex-col items-center gap-3 text-muted-foreground">
+                          <Tags className="h-10 w-10" />
+                          <p>No hay categorías. Crea la primera para organizar tus productos.</p>
+                          <Button onClick={handleNewCategory}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            Crear Categoría
                           </Button>
                         </div>
                       </TableCell>
                     </TableRow>
-                  );
-                })}
-                {categories.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                      No hay categorías. Crea la primera para organizar tus productos.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          )}
 
-      {/* Category Summary */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Tags className="h-5 w-5" />
-            Resumen de Categorías
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            {categories.map((category) => {
-              const productCount = getProductCount(category.name);
-              const percentage =
-                products.length > 0
-                  ? Math.round((productCount / products.length) * 100)
-                  : 0;
-              return (
-                <div key={category.id} className="space-y-2">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="font-medium">{category.name}</span>
-                    <span className="text-muted-foreground">
-                      {productCount} productos ({percentage}%)
-                    </span>
-                  </div>
-                  <div className="h-2 bg-muted rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-primary transition-all"
-                      style={{ width: `${percentage}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+            <Button
+              type="button"
+              onClick={handleSaveMenu}
+              disabled={menuSaving || !menuDirty}
+              className="w-full sm:w-auto"
+            >
+              {menuSaving ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="mr-2 h-4 w-4" />
+              )}
+              Guardar orden
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleResetMenu}
+              disabled={!menuDirty || menuSaving}
+              className="w-full sm:w-auto"
+            >
+              <RotateCcw className="mr-2 h-4 w-4" />
+              Descartar cambios
+            </Button>
+            {menuDirty && (
+              <span className="text-xs text-muted-foreground">
+                Hay cambios sin guardar.
+              </span>
+            )}
           </div>
         </CardContent>
       </Card>

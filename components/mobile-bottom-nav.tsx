@@ -26,7 +26,6 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { menuCategories } from "@/lib/category-menu";
-import { isSvgImageUrl } from "@/lib/image-url";
 import { categoryImageUrl } from "@/lib/image";
 
 interface MobileBottomNavProps {
@@ -231,9 +230,7 @@ export function MobileBottomNav({
                           src={image}
                           alt=""
                           aria-hidden="true"
-                          className={`h-full w-full ${
-                            isSvgImageUrl(rawImage ?? "") ? "object-contain p-3" : "object-cover"
-                          }`}
+                          className="h-full w-full object-contain p-5"
                         />
                       ) : (
                         <div

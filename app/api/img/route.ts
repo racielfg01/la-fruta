@@ -38,13 +38,16 @@ function contentTypeFor(src: string, buf?: Buffer) {
   if (CONTENT_TYPES[ext]) return CONTENT_TYPES[ext];
   // UploadThing sirve los SVG sin extensión y como application/octet-stream:
   // el navegador no los pinta como imagen. Se reconoce por el contenido.
-  if (buf) {
-    const head = buf.subarray(0, 512).toString("utf8").trimStart();
-    if (head.startsWith("<svg") || (head.startsWith("<?xml") && head.includes("<svg"))) {
-      return "image/svg+xml";
-    }
-  }
+  if (buf && isSvgBuffer(buf)) return "image/svg+xml";
   return "application/octet-stream";
+}
+
+function isSvgBuffer(buf: Buffer) {
+  const head = buf.subarray(0, 512).toString("utf8").trimStart();
+  return (
+    head.startsWith("<svg") ||
+    (head.startsWith("<?xml") && head.includes("<svg"))
+  );
 }
 
 function originalResponse(src: string, buf: Buffer) {
@@ -132,7 +135,11 @@ export async function GET(req: NextRequest) {
     return new NextResponse("not found", { status: 404 });
   }
 
-  const key = createHash("sha1").update(`${src}|${width}|${quality}`).digest("hex");
+  // Los SVG de catálogos (SVG Repo) traen `width: 1em`, así que sharp los
+  // rasteriza a ~11 px: hay que dejar ampliarlos al ancho pedido o salen
+  // borrosos/llenos de bloques. Las fotos sí conservan su tamaño original.
+  const svg = isSvgBuffer(input);
+  const key = createHash("sha1").update(`${src}|${width}|${quality}|v2`).digest("hex");
   const cachePath = path.join(CACHE_DIR, `${key}.webp`);
 
   try {
@@ -143,7 +150,11 @@ export async function GET(req: NextRequest) {
 
   try {
     let pipeline = sharp(input, { failOn: "none" }).rotate();
-    if (width) pipeline = pipeline.resize({ width, withoutEnlargement: true });
+    if (width) {
+      pipeline = pipeline.resize(
+        svg ? { width } : { width, withoutEnlargement: true }
+      );
+    }
     const out = await pipeline.webp({ quality }).toBuffer();
     try {
       await fs.mkdir(CACHE_DIR, { recursive: true });
